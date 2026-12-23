@@ -7,3 +7,4 @@ export * from "./dunia";
 export * from "./ikon";
 export * from "./gesture";
 export * from "./latar";
+export * from "./shading";

@@ -229,3 +229,25 @@ punya izin Workflows), belum diterapkan.
   berkonteks air, NasiPiring. API props tidak berubah.
 - Komposisi uji: UjiPerbaikanA, UjiPerbaikanBubble, UjiGestureSisa
   (6 gesture sisa), UjiLatarSi, UjiLatarDapur/Teras/Warung, UjiIkonBaru.
+
+## Shading + bubble scene mini + timing pose (2026-12-23 malam)
+
+- `shading.tsx`: satu arah cahaya kiri-atas, `ShadingBentuk`,
+  `BayanganTanah`, `BidangBayang`, `GarisSorot`, helper
+  `gelapkan/terangkan/campurWarna`. Prop `shading` (boolean|0-1,
+  default nyala) di `SiPenasaran`, semua ikon, dan latar; `false` =
+  flat lama persis. `redup` latar tetap di atas shading.
+- `ThoughtBubble` mode scene mini: anak `BeatScene {mulai}` +
+  `LatarSceneMini` (langit/dinding+tanah menutup interior, putih
+  kosong <15%) + `LabelSceneMini`; adegan di-clip bentuk awan,
+  beri margin ±60px dari tepi bubble. Mode ikon `<Beat>` lama tetap
+  kompatibel. Contoh 3 beat air jam 6 di `UjiPerbaikanB.tsx`.
+- Timing pose: `tawarkan`/`angkatBenda`/`tunjuk` berpulsa tiap
+  ±0,85-0,95 dtk, pose maks ±1 dtk; `geleng` horizontal ±17°,
+  `angguk` tunduk vertikal — terbedakan. Benda default
+  `ukuranBenda` 0,64×width karakter, gagang terlihat digenggam,
+  berayun pendulum dari titik genggam; benda non-ikon tanpa prop
+  `size` tidak diskalakan otomatis.
+- Komposisi uji: UjiShadingSi/Ikon/Latar, UjiBubbleSceneMini,
+  UjiTimingPose. Decode font workflow GitHub SUDAH diterapkan
+  (commit repo 5610aaa).

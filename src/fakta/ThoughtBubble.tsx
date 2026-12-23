@@ -13,6 +13,16 @@
 // - Bentuk awan pikiran organik SATU outline (bukan telur outline ganda).
 // - Label Beat default MATI (tidak mengulang yang sudah jelas dari ikon);
 //   nyalakan hanya bila label menambah informasi (tampilLabel).
+//
+// Perbaikan jalur B 2026-12-23 (audit ketiga: bubble penuh masih daftar
+// ikon sejajar + ±35% putih kosong, belum scene mini Harinesia):
+// - MODE SCENE MINI: anak <BeatScene> = adegan kecil PENUH di dalam
+//   bubble (karakter mini + objek + latar tanah/langit/dinding), di-clip
+//   mengikuti bentuk awan bubble, berganti/bertambah per beat narasi.
+//   Latar adegan menutup 100% interior bubble -> tidak ada area putih
+//   kosong besar. Mode lama (ikon per <Beat>) tetap kompatibel.
+// - <LatarSceneMini> latar parametrik siap pakai untuk isi BeatScene,
+//   <LabelSceneMini> pill keterangan kecil di dalam adegan.
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
@@ -135,6 +145,207 @@ const jalurAwan = (kotak: Kotak): string => {
 };
 
 /**
+ * Satu beat MODE SCENE MINI: adegan kecil yang mengisi PENUH interior
+ * bubble (bukan ikon sejajar di atas putih). Children diposisikan absolut
+ * relatif kotak bubble (lebar x tinggi ThoughtBubble), biasanya diawali
+ * <LatarSceneMini> lalu karakter mini (SiPenasaran width 140-200 / varian
+ * teman), objek ikon besar, dan gerak kecil dari frame (aliran air dsb).
+ * Beat baru masuk pop+naik, beat lama memudar+menyusut di belakangnya —
+ * adegan BERTAMBAH/BERUBAH per beat, bukan daftar ikon.
+ * `beatBerikut`/`indeks` diisi otomatis oleh ThoughtBubble.
+ *
+ * Contoh:
+ * <ThoughtBubble x={130} y={80} lebar={500} tinggi={380} ekorX={240} ekorY={620}>
+ *   <BeatScene mulai={0}>
+ *     <LatarSceneMini warnaDinding="#ffe3b3">
+ *       <div style={{position:"absolute",left:40,bottom:52}}>
+ *         <SiPenasaran varian="teman" pose="tunjuk" width={168} />
+ *       </div>
+ *       ...
+ *     </LatarSceneMini>
+ *   </BeatScene>
+ *   <BeatScene mulai={50}>...</BeatScene>
+ * </ThoughtBubble>
+ */
+export const BeatScene: React.FC<{
+  /** frame adegan beat ini mulai tampil (samakan kata narasi) */
+  mulai: number;
+  /** frame beat berikutnya (diisi ThoughtBubble; jangan isi manual) */
+  beatBerikut?: number;
+  /** urutan beat (diisi ThoughtBubble) */
+  indeks?: number;
+  children?: React.ReactNode;
+}> = ({ mulai, beatBerikut, indeks = 0, children }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  if (frame < mulai - 2) return null;
+  if (beatBerikut !== undefined && frame > beatBerikut + 10) return null;
+  const masuk = spring({
+    frame: frame - mulai,
+    fps,
+    config: { damping: 16, stiffness: 210, mass: 0.8 },
+  });
+  const opasMasuk = interpolate(frame - mulai, [0, 4], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  // beat lama keluar saat beat berikut masuk: memudar + menyusut halus
+  const keluar =
+    beatBerikut === undefined
+      ? 0
+      : interpolate(frame - beatBerikut, [0, 9], [0, 1], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        });
+  const skala = interpolate(Math.min(1, masuk), [0, 1], [0.93, 1]) * (1 - keluar * 0.045);
+  const geserY = interpolate(Math.min(1, masuk), [0, 1], [18, 0]) - keluar * 12;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        overflow: "hidden",
+        opacity: opasMasuk * (1 - keluar),
+        transform: `translateY(${geserY}px) scale(${skala})`,
+        transformOrigin: "50% 62%",
+        zIndex: indeks,
+      }}
+    >
+      {children}
+    </div>
+  );
+};
+
+/**
+ * Latar adegan mini di dalam BeatScene: langit/dinding + tanah menutup
+ * 100% interior bubble (inilah yang menghapus area putih kosong), plus
+ * detail kecil (matahari, awan, rumput, batu, ubin dinding) supaya
+ * adegan terasa satu dunia, bukan ikon melayang. Children = aktor/objek
+ * adegan, diposisikan absolut relatif kotak bubble.
+ * `garisTanah` = fraksi tinggi bubble tempat tanah mulai (0..1).
+ */
+export const LatarSceneMini: React.FC<{
+  warnaLangit?: string;
+  /** bila diisi, bagian atas jadi dinding (dalam ruangan/teras rumah) */
+  warnaDinding?: string;
+  /** garis ubin pada dinding (kamar mandi/dapur) */
+  ubin?: boolean;
+  warnaTanah?: string;
+  garisTanah?: number;
+  matahari?: boolean;
+  awan?: boolean;
+  /** rumput di tanah (matikan untuk lantai dalam ruangan) */
+  rumput?: boolean;
+  children?: React.ReactNode;
+}> = ({
+  warnaLangit = "#bfe6f7",
+  warnaDinding,
+  ubin = false,
+  warnaTanah = "#7ec850",
+  garisTanah = 0.74,
+  matahari = false,
+  awan = false,
+  rumput: tampilRumput = true,
+  children,
+}) => {
+  const atas = warnaDinding ?? warnaLangit;
+  const rumput: Array<[number, number, number]> = [
+    [6, 88, 1], [18, 94, 0.8], [34, 90, 1.1], [52, 95, 0.75],
+    [68, 89, 1], [84, 94, 0.85], [94, 90, 1.05], [44, 97, 0.7],
+  ];
+  return (
+    <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: atas }}>
+      {/* gradasi langit/dinding halus + pita dinding bawah */}
+      <div
+        style={{
+          position: "absolute", inset: 0,
+          background: `linear-gradient(180deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 42%, rgba(0,0,0,0.07) 100%)`,
+        }}
+      />
+      {ubin && (
+        <div
+          style={{
+            position: "absolute", left: 0, right: 0, top: 0,
+            height: `${garisTanah * 100}%`,
+            backgroundImage:
+              "repeating-linear-gradient(0deg, rgba(38,34,31,0.16) 0 3px, transparent 3px 54px)," +
+              "repeating-linear-gradient(90deg, rgba(38,34,31,0.16) 0 3px, transparent 3px 54px)",
+          }}
+        />
+      )}
+      {matahari && (
+        <svg width={110} height={110} style={{ position: "absolute", right: 26, top: 14 }}>
+          {Array.from({ length: 8 }).map((_, i) => {
+            const a = (i / 8) * Math.PI * 2;
+            return (
+              <line key={i}
+                x1={55 + Math.cos(a) * 34} y1={55 + Math.sin(a) * 34}
+                x2={55 + Math.cos(a) * 50} y2={55 + Math.sin(a) * 50}
+                stroke="#f28c28" strokeWidth={8} strokeLinecap="round" />
+            );
+          })}
+          <circle cx={55} cy={55} r={30} fill="#f6c90e" stroke={INK} strokeWidth={6} />
+        </svg>
+      )}
+      {awan && (
+        <svg width={170} height={70} style={{ position: "absolute", left: 30, top: 18 }}>
+          <g fill="#ffffff" stroke={INK} strokeWidth={5}>
+            <ellipse cx={55} cy={46} rx={42} ry={20} />
+            <ellipse cx={95} cy={34} rx={36} ry={24} />
+            <ellipse cx={128} cy={48} rx={34} ry={17} />
+          </g>
+        </svg>
+      )}
+      {/* tanah: bidang penuh sampai tepi bawah bubble, tepi atas melengkung */}
+      <svg
+        width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"
+        style={{ position: "absolute", inset: 0 }}
+      >
+        <path
+          d={`M0 ${garisTanah * 100 + 2} Q50 ${garisTanah * 100 - 3.5} 100 ${garisTanah * 100 + 2} L100 100 L0 100 Z`}
+          fill={warnaTanah} stroke={INK} strokeWidth={0.9} vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d={`M0 ${garisTanah * 100 + 7} Q50 ${garisTanah * 100 + 3} 100 ${garisTanah * 100 + 7} L100 100 L0 100 Z`}
+          fill="rgba(0,0,0,0.10)"
+        />
+      </svg>
+      {/* rumput + batu di tanah */}
+      {tampilRumput && rumput.map(([px, py, s], i) => (
+        <svg key={i} width={34 * s} height={30 * s}
+          style={{ position: "absolute", left: `${px}%`, top: `${py}%`, transform: "translate(-50%,-100%)" }}>
+          <path d="M17 30 Q10 12 4 6 M17 30 Q17 10 17 2 M17 30 Q24 12 30 6"
+            fill="none" stroke="#2e7d32" strokeWidth={4.5} strokeLinecap="round" />
+        </svg>
+      ))}
+      {children}
+    </div>
+  );
+};
+
+/** Pill keterangan kecil di dalam adegan mini (mis. "JAM 6 PAGI"). */
+export const LabelSceneMini: React.FC<{
+  teks: string;
+  x?: number;
+  y?: number;
+  warna?: string;
+  warnaTeks?: string;
+  ukuran?: number;
+}> = ({ teks, x = 22, y = 20, warna = "#26221f", warnaTeks = "#ffffff", ukuran = 27 }) => (
+  <div
+    style={{
+      position: "absolute", left: x, top: y, zIndex: 5,
+      background: warna, color: warnaTeks,
+      fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: ukuran,
+      letterSpacing: 0.5, padding: "5px 16px 7px", borderRadius: 999,
+      border: `4px solid ${INK}`, whiteSpace: "nowrap",
+    }}
+  >
+    {teks}
+  </div>
+);
+
+/**
  * Gelembung pikiran: awan putih satu outline tebal + ekor lingkaran
  * mengecil menuju kepala karakter (ekorX, ekorY dalam koordinat frame).
  * `x, y, lebar, tinggi` adalah kotak MAKSIMUM (ruang yang disediakan);
@@ -153,13 +364,43 @@ export const ThoughtBubble: React.FC<{
   /** frame bubble mulai muncul */
   muncul?: number;
   warna?: string;
+  /**
+   * "ikon" (default lama): anak <Beat> ikon bertambah di atas putih,
+   * ukuran bubble mengikuti isi. "scene": anak <BeatScene> adegan mini
+   * penuh ter-clip bentuk awan. Default: otomatis "scene" bila ada anak
+   * BeatScene, selain itu "ikon" — pemakaian lama tidak berubah.
+   */
+  mode?: "ikon" | "scene";
   children?: React.ReactNode;
-}> = ({ x, y, lebar, tinggi, ekorX, ekorY, muncul = 0, warna = "#ffffff", children }) => {
+}> = ({ x, y, lebar, tinggi, ekorX, ekorY, muncul = 0, warna = "#ffffff", mode, children }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
   // Baca info Beat dari anak (mulai/x/y/ukuran isi) untuk ukuran mengikuti isi
   const anakArray = React.Children.toArray(children);
+
+  // MODE SCENE MINI: anak BeatScene terdeteksi otomatis (atau mode="scene")
+  const anakScene = anakArray.filter(
+    (anak) => React.isValidElement(anak) && anak.type === BeatScene,
+  ) as Array<React.ReactElement<{ mulai: number; beatBerikut?: number; indeks?: number }>>;
+  const modeScene = mode === "scene" || (mode === undefined && anakScene.length > 0);
+  const sceneTerurut = [...anakScene].sort((a, b) => a.props.mulai - b.props.mulai);
+  const sceneAktif = sceneTerurut.filter((b) => b.props.mulai <= frame);
+  const sceneTerakhir = sceneAktif[sceneAktif.length - 1];
+  // bubble scene tumbuh halus tiap beat (0,94 -> 0,97 -> 1,0 dari kotak
+  // maksimum) — adegan selalu mengisi penuh, tidak pernah ada putih kosong
+  const faktorUntuk = (jumlah: number) => Math.min(1, 0.91 + 0.03 * Math.max(1, jumlah));
+  const tumbuhScene = sceneTerakhir
+    ? spring({
+        frame: frame - Math.max(muncul, sceneTerakhir.props.mulai),
+        fps,
+        config: { damping: 16, stiffness: 170, mass: 0.8 },
+      })
+    : 1;
+  const faktorScene =
+    faktorUntuk(sceneAktif.length - 1) +
+    (faktorUntuk(sceneAktif.length) - faktorUntuk(sceneAktif.length - 1)) *
+      Math.min(1, Math.max(0, tumbuhScene));
   const infos: InfoBeat[] = [];
   for (const anak of anakArray) {
     if (React.isValidElement(anak)) {
@@ -219,7 +460,11 @@ export const ThoughtBubble: React.FC<{
 
   // Muncul: pop-in dari arah kepala; jangan tampil kosong sebelum beat
   // pertama (maks 3 frame antisipasi)
-  const munculEfektif = terurut.length ? Math.max(muncul, terurut[0].mulai - 3) : muncul;
+  const munculEfektif = modeScene && sceneTerurut.length
+    ? Math.max(muncul, sceneTerurut[0].props.mulai - 3)
+    : terurut.length
+      ? Math.max(muncul, terurut[0].mulai - 3)
+      : muncul;
   const pop = spring({ frame: frame - munculEfektif, fps, config: { damping: 14, stiffness: 220, mass: 0.7 } });
   const skalaPop = interpolate(pop, [0, 1], [0.55, 1]);
   const opasitas = interpolate(frame - munculEfektif, [0, 4], [0, 1], {
@@ -281,15 +526,69 @@ export const ThoughtBubble: React.FC<{
           transformOrigin: `${((ekorX - x) / lebar) * 100}% ${((ekorY - y) / tinggi) * 100}%`,
         }}
       >
-        <svg
-          width={720}
-          height={1280}
-          style={{ position: "absolute", left: -x, top: -y, overflow: "visible" }}
-        >
-          {/* satu outline awan organik */}
-          <path d={jalurAwan(kotak)} fill={warna} stroke={INK} strokeWidth={8} strokeLinejoin="round" />
-        </svg>
-        {anakBerskala}
+        {modeScene ? (
+          <>
+            {/* MODE SCENE: adegan mini ter-clip mengikuti bentuk awan.
+                Kotak scene = kotak maksimum x faktor tumbuh per beat. */}
+            {(() => {
+              const kotakScene: Kotak = {
+                x: x + (lebar * (1 - faktorScene)) / 2,
+                y: y + (tinggi * (1 - faktorScene)) / 2,
+                lebar: lebar * faktorScene,
+                tinggi: tinggi * faktorScene,
+              };
+              const kotakRel: Kotak = {
+                x: kotakScene.x - x, y: kotakScene.y - y,
+                lebar: kotakScene.lebar, tinggi: kotakScene.tinggi,
+              };
+              return (
+                <>
+                  <svg
+                    width={720}
+                    height={1280}
+                    style={{ position: "absolute", left: -x, top: -y, overflow: "visible" }}
+                  >
+                    <path d={jalurAwan(kotakScene)} fill={warna} stroke="none" />
+                  </svg>
+                  <div
+                    style={{
+                      position: "absolute", inset: 0,
+                      clipPath: `path('${jalurAwan(kotakRel)}')`,
+                    }}
+                  >
+                    {sceneTerurut.map((anak, i) =>
+                      React.cloneElement(anak, {
+                        key: i,
+                        indeks: i,
+                        beatBerikut: sceneTerurut[i + 1]?.props.mulai,
+                      }),
+                    )}
+                  </div>
+                  <svg
+                    width={720}
+                    height={1280}
+                    style={{ position: "absolute", left: -x, top: -y, overflow: "visible", pointerEvents: "none" }}
+                  >
+                    {/* outline awan di ATAS adegan, satu garis */}
+                    <path d={jalurAwan(kotakScene)} fill="none" stroke={INK} strokeWidth={8} strokeLinejoin="round" />
+                  </svg>
+                </>
+              );
+            })()}
+          </>
+        ) : (
+          <>
+            <svg
+              width={720}
+              height={1280}
+              style={{ position: "absolute", left: -x, top: -y, overflow: "visible" }}
+            >
+              {/* satu outline awan organik */}
+              <path d={jalurAwan(kotak)} fill={warna} stroke={INK} strokeWidth={8} strokeLinejoin="round" />
+            </svg>
+            {anakBerskala}
+          </>
+        )}
       </div>
     </>
   );

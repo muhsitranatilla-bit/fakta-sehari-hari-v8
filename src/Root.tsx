@@ -14,6 +14,8 @@ import { UjiIkon, UjiBubble, UjiGerak, UjiLensa } from "./fakta/UjiIkonGerak";
 import { UjiPerbaikanA, UjiPerbaikanBubble } from "./fakta/UjiPerbaikanA";
 import { UjiLatarDapur, UjiLatarTeras, UjiLatarWarung, UjiIkonBaru } from "./fakta/latar/UjiLatar";
 import { UjiGestureSisa, UjiLatarSi } from "./fakta/UjiPerbaikanV2";
+import { UjiShadingSi, UjiShadingIkon, UjiShadingLatar } from "./fakta/UjiShading";
+import { UjiBubbleSceneMini, UjiTimingPose } from "./fakta/UjiPerbaikanB";
 
 // Welcome to the Remotion Three Starter Kit!
 // Two compositions have been created, showing how to use
@@ -147,6 +149,12 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="UjiIkonBaru" component={UjiIkonBaru} fps={30} durationInFrames={90} width={720} height={1280} />
       <Composition id="UjiGestureSisa" component={UjiGestureSisa} fps={30} durationInFrames={270} width={720} height={1280} />
       <Composition id="UjiLatarSi" component={UjiLatarSi} fps={30} durationInFrames={90} width={720} height={1280} />
+      {/* Uji shading + bubble scene mini + timing pose */}
+      <Composition id="UjiShadingSi" component={UjiShadingSi} fps={30} durationInFrames={30} width={1440} height={1280} />
+      <Composition id="UjiShadingIkon" component={UjiShadingIkon} fps={30} durationInFrames={30} width={1440} height={1280} />
+      <Composition id="UjiShadingLatar" component={UjiShadingLatar} fps={30} durationInFrames={30} width={1440} height={1280} />
+      <Composition id="UjiBubbleSceneMini" component={UjiBubbleSceneMini} fps={30} durationInFrames={150} width={720} height={1280} />
+      <Composition id="UjiTimingPose" component={UjiTimingPose} fps={30} durationInFrames={210} width={720} height={1280} />
     </>
   );
 };

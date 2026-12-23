@@ -14,6 +14,21 @@
 //   Default benar untuk Ember tanpa tuning geserBenda.
 // - diam/tunjuk/dll: idle hidup terasa (kepala, tangan, napas) supaya Si
 //   tidak nyaris diam saat ThoughtBubble bertambah isi.
+//
+// Perbaikan jalur B 2026-12-23 (audit ketiga):
+// - Pose maks ±1 dtk: tawarkan/angkatBenda/tunjuk/berpikir/diam diberi
+//   pulsa aksi berkala (menyodorkan, memompa angkatan, sentakan tunjuk,
+//   goyang berpikir, pindah berat) — tidak ditahan statis 1,6-3,4 dtk.
+// - geleng vs angguk amplitudo diperbesar & beda sumbu jelas: geleng
+//   putar+geser kepala horizontal ±17°/±20px, angguk tunduk vertikal
+//   32px + putar 13° + badan ikut membungkuk.
+// - Benda genggaman diperbesar proporsional (default ±0,52 lebar badan;
+//   ember seukuran ember sungguhan, bukan cangkir) dengan gagang
+//   melengkung terlihat di kedua sisi jari; benda berayun pendulum dari
+//   titik genggam. Ukuran elemen benda diskalakan otomatis ke
+//   ukuranBenda, jadi <Ember size={128}/> lama ikut membesar.
+// - Tangan bebas bukan bola+jari kipas: lapisan TanganBebas (telapak
+//   rileks berjari menyatu + ibu jari) menimpa tangan bawaan pose diam.
 import React from "react";
 import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import {
@@ -40,6 +55,56 @@ export type Gesture =
 
 const jepit = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
+const KULIT = "#f6c48f";
+const INK = "#26221f";
+
+/**
+ * Tangan bebas rileks (bukan bola + jari kipas tangan bawaan pose diam —
+ * cacat audit ketiga). Telapak membulat, empat jari menyatu dengan garis
+ * pemisah + ujung jari membulat di bawah, ibu jari di sisi dalam.
+ * Koordinat lokal (0,0) = pergelangan, jari mengarah ke bawah (+y);
+ * putar mengikuti arah lengan bawah. Digambar gesture di lapisan atas
+ * tepat di posisi tangan bawaan, jadi SiPenasaran tidak perlu diubah.
+ */
+const TanganBebas: React.FC<{ width: number; putar?: number; cermin?: boolean }> = ({
+  width,
+  putar = 0,
+  cermin = false,
+}) => (
+  <svg
+    viewBox="-50 -74 100 148"
+    width={width}
+    height={(width * 148) / 100}
+    style={{
+      overflow: "visible",
+      display: "block",
+      transform: `rotate(${putar}deg)${cermin ? " scaleX(-1)" : ""}`,
+      transformOrigin: "50% 50%",
+    }}
+  >
+    {/* bidang pergelangan: menutup ujung jari kipas tangan bawaan yang
+        mengarah ke atas, menyambung lengan bawah ke telapak */}
+    <path d="M-25 -72 L25 -72 L29 -26 L-29 -26 Z" fill={KULIT} />
+    <path d="M-25 -72 L-29 -26 M25 -72 L29 -26" stroke={INK} strokeWidth={6} strokeLinecap="round" fill="none" />
+    {/* ibu jari sisi dalam */}
+    <rect x={16} y={-2} width={17} height={42} rx={8.5} fill={KULIT} stroke={INK} strokeWidth={6}
+      transform="rotate(-24 24 18)" />
+    {/* telapak + jari menyatu: satu siluet membulat, ujung jari scallop */}
+    <path
+      d="M-30 -30 Q0 -42 30 -30 Q36 -12 33 14 Q32 30 20 33 Q16 47 5 45
+         Q-3 55 -13 46 Q-24 48 -28 35 Q-37 30 -34 12 Q-35 -14 -30 -30 Z"
+      fill={KULIT} stroke={INK} strokeWidth={6.5} strokeLinejoin="round"
+    />
+    {/* garis pemisah jari + ruas */}
+    <g stroke={INK} strokeWidth={4} strokeLinecap="round" fill="none">
+      <path d="M-16 16 L-15 37" />
+      <path d="M-2 18 L-2 43" />
+      <path d="M12 17 L13 35" />
+      <path d="M-26 2 Q0 11 26 2" opacity={0.55} />
+    </g>
+  </svg>
+);
+
 /**
  * Karakter yang beraksi per beat. `benda` = benda yang ditawarkan/diangkat
  * (ikon dari src/fakta/ikon), digenggam tangan kanan.
@@ -65,7 +130,12 @@ export const SiBergerak: React.FC<
      * gagangnya, mis. gagang di tengah atas benda = [0.5, 0.1].
      */
     titikGenggam?: [number, number];
-    /** ukuran kotak benda px (samakan dengan prop size ikon; default 128) */
+    /**
+     * Ukuran kotak benda px. Default ±0,64 x width karakter (ember
+     * seukuran ember sungguhan relatif Si, bukan cangkir). Elemen benda
+     * diskalakan otomatis dari prop `size`-nya ke ukuran ini, jadi
+     * pemakaian lama <Ember size={128}/> ikut membesar tanpa diubah.
+     */
     ukuranBenda?: number;
     /** koreksi halus posisi benda, px koordinat viewBox karakter.
      *  Default [0,0] sudah benar; ini hanya untuk penyesuaian artistik. */
@@ -92,7 +162,7 @@ export const SiBergerak: React.FC<
   ekspresi,
   benda,
   titikGenggam = [0.5, 0.18],
-  ukuranBenda = 128,
+  ukuranBenda,
   geserBenda = [0, 0],
   arahMasuk = "kiri",
   jarakMasuk,
@@ -179,19 +249,34 @@ export const SiBergerak: React.FC<
       break;
     }
     case "geleng": {
+      // HORIZONTAL jelas: kepala berputar ±17° + bergeser kiri-kanan
+      // ±20px, badan melawan ±4px, lengan mengayun berlawanan.
+      // ±2 gelengan penuh dalam 1,2 dtk, redaman lambat supaya gelengan
+      // kedua masih terbaca di contact sheet (audit ketiga: dulu ±11°
+      // dan tak terbedakan dari angguk).
       eks = ekspresi ?? "penasaran";
-      const d = durasi ?? fps * 1.1;
-      const redam = Math.exp(-Math.max(0, t) / (d * 0.55));
-      putarKepala = Math.sin((Math.max(0, t) / fps) * Math.PI * 3.4) * 11 * redam;
-      geserKepala = [Math.sin((Math.max(0, t) / fps) * Math.PI * 3.4) * 10 * redam, 0];
+      const d = durasi ?? fps * 1.2;
+      const redam = Math.exp(-Math.max(0, t) / (d * 0.8));
+      const ayun = Math.sin((Math.max(0, t) / fps) * Math.PI * 3.6);
+      putarKepala = ayun * 17 * redam;
+      geserKepala = [ayun * 20 * redam, Math.abs(ayun) * 3 * redam];
+      geserX = -ayun * 4 * redam;
+      putarKiri = ayun * 9 * redam;
+      putarKanan = ayun * 9 * redam;
       break;
     }
     case "angguk": {
-      const d = durasi ?? fps * 1.0;
-      const redam = Math.exp(-Math.max(0, t) / (d * 0.6));
-      const ayun = Math.abs(Math.sin((Math.max(0, t) / fps) * Math.PI * 2.6));
-      geserKepala = [0, ayun * 13 * redam];
-      putarKepala = ayun * 4 * redam;
+      // VERTIKAL jelas: kepala tunduk 32px + putar 13° (dagu turun),
+      // badan ikut membungkuk 9px, tanpa geser horizontal.
+      // 2 anggukan dalam ±1,15 dtk, anggukan kedua masih besar.
+      const d = durasi ?? fps * 1.15;
+      const redam = Math.exp(-Math.max(0, t) / (d * 0.85));
+      const ayun = Math.abs(Math.sin((Math.max(0, t) / fps) * Math.PI * 2.8));
+      geserKepala = [0, ayun * 32 * redam];
+      putarKepala = ayun * 13 * redam;
+      geserY = ayun * 9 * redam;
+      putarKiri = -ayun * 6 * redam;
+      putarKanan = ayun * 6 * redam;
       break;
     }
     case "tertawa": {
@@ -301,19 +386,66 @@ export const SiBergerak: React.FC<
     if (siklus < 0.5) {
       geserKepala = [geserKepala[0], geserKepala[1] + Math.sin((siklus / 0.5) * Math.PI) * 8];
     }
+    // pulsa aksi sejak gesture mulai: pose tidak pernah ditahan statis
+    // lebih dari ±1 dtk (audit ketiga: tawarkan/angkat nyaris statis
+    // 1,6-3,4 dan 3,8-6,0 dtk)
+    const tDetik = Math.max(0, t) / fps;
     if (gesture === "tunjuk") {
-      // sentakan penegas: lengan menunjuk menyentak kecil tiap ±0,9 dtk
-      const sentak = Math.pow(Math.max(0, Math.sin((detik / 0.9) * Math.PI * 2)), 3);
-      putarKanan += -sentak * 6;
+      // sentakan penegas: lengan menunjuk menyentak tiap ±0,85 dtk,
+      // kepala ikut mengangguk ke arah objek
+      const sentak = Math.pow(Math.max(0, Math.sin((detik / 0.85) * Math.PI * 2)), 3);
+      putarKanan += -sentak * 11;
+      geserKepala = [geserKepala[0] + sentak * 6, geserKepala[1] + sentak * 5];
       putarKiri += Math.sin((detik / 2.3) * Math.PI * 2 + Math.PI) * 7;
-    } else if (gesture === "tawarkan" || gesture === "angkatBenda") {
-      // tangan pemegang benda ikut napas sedikit; benda menempel persis
-      // karena titik genggam dihitung ulang sesudah idle (di bawah)
-      putarKanan += napas * 2.2;
+    } else if (gesture === "tawarkan") {
+      // menyodorkan berulang: tiap ±0,95 dtk lengan mendorong benda ke
+      // depan + badan condong + kepala mengangguk mengajak
+      const sodor =
+        tDetik > 0.5
+          ? Math.pow(Math.max(0, Math.sin(((tDetik - 0.5) / 0.95) * Math.PI * 2)), 2)
+          : 0;
+      putarKanan += napas * 2.2 - sodor * 9;
+      geserY -= sodor * 5;
+      geserX += sodor * 5;
+      geserKepala = [geserKepala[0] + sodor * 5, geserKepala[1] + sodor * 6];
+      putarKiri += Math.sin((detik / 2.3) * Math.PI * 2 + Math.PI) * 6 - sodor * 5;
+    } else if (gesture === "angkatBenda") {
+      // sesudah terangkat: memompa angkatan + memantul kecil merayakan,
+      // bukan membeku memegang benda di atas
+      const pompa = tDetik > 0.75 ? Math.min(1, (tDetik - 0.75) / 0.3) : 0;
+      const ayun = Math.sin(tDetik * Math.PI * 2 * 1.5);
+      putarKanan += napas * 2.2 + ayun * 6 * pompa;
+      geserY += -Math.abs(ayun) * 8 * pompa;
+      putarKepala += ayun * 3 * pompa;
+      putarKiri += Math.sin((detik / 2.3) * Math.PI * 2 + Math.PI) * 6 + ayun * 8 * pompa;
+    } else if (gesture === "berpikir") {
+      // kepala bergoyang mikir + tangan dagu mengetuk kecil
+      putarKepala += Math.sin((detik / 1.7) * Math.PI * 2) * 3.5;
+      geserKepala = [
+        geserKepala[0] + Math.sin((detik / 1.7) * Math.PI * 2 + 0.6) * 6,
+        geserKepala[1] + Math.pow(Math.max(0, Math.sin((detik / 0.8) * Math.PI * 2)), 3) * 4,
+      ];
+      putarKanan += Math.pow(Math.max(0, Math.sin((detik / 0.8) * Math.PI * 2)), 3) * 4;
       putarKiri += Math.sin((detik / 2.3) * Math.PI * 2 + Math.PI) * 6;
+    } else if (gesture === "diam") {
+      // pindah berat badan kiri-kanan + lengan mengayun: diam yang hidup
+      geserX += Math.sin((detik / 3.4) * Math.PI * 2) * 5;
+      putarKepala += Math.sin((detik / 3.4) * Math.PI * 2 + 0.5) * 2;
+      putarKiri += Math.sin((detik / 2.3) * Math.PI * 2 + Math.PI) * 7;
+      putarKanan += napas * 5;
     } else if (gesture !== "jalanMasuk" || t >= (durasi ?? fps * 1.4)) {
       putarKiri += Math.sin((detik / 2.3) * Math.PI * 2 + Math.PI) * 7;
       putarKanan += napas * 5;
+    }
+  } else if (t >= 0) {
+    // idle halus untuk gesture beraksi (sapa/geleng/angguk/tertawa/
+    // kaget/menguap): sesudah aksi utamanya reda tidak jadi patung
+    const detik = frame / fps;
+    geserY += Math.sin((detik / 2.3) * Math.PI * 2) * 2.2;
+    if (gesture === "sapa") {
+      // lambaian berlanjut kecil, tidak berhenti mendadak
+      putarKanan += Math.sin(detik * Math.PI * 2 * 1.6) * 7;
+      putarKiri += Math.sin((detik / 2.3) * Math.PI * 2 + Math.PI) * 6;
     }
   }
 
@@ -331,6 +463,43 @@ export const SiBergerak: React.FC<
   const tinggi = (width * 580) / 420;
   const skalaKoord = width / 420;
   const adaBenda = Boolean(benda && genggamXY);
+  // benda proporsional: default ±0,52 lebar badan (ember sungguhan,
+  // bukan cangkir); elemen benda diskalakan dari prop size-nya
+  const ukuranBendaEfektif = ukuranBenda ?? width * 0.64;
+  const sizeBendaAsli =
+    React.isValidElement(benda) &&
+    typeof (benda.props as { size?: number }).size === "number"
+      ? (benda.props as { size: number }).size
+      : ukuranBendaEfektif;
+  const skalaBenda = ukuranBendaEfektif / sizeBendaAsli;
+  // benda berayun pendulum halus dari titik genggam (gagang di tangan,
+  // badan benda menggantung berayun) — pose memegang tetap hidup
+  const ayunBenda =
+    gesture === "angkatBenda"
+      ? Math.sin((frame / fps) * Math.PI * 2 * 1.1) * 4
+      : Math.sin((frame / fps) * Math.PI * 2 * 0.85) * 3.2;
+
+  // Tangan bebas rileks menimpa tangan bawaan "bola + jari kipas" pada
+  // pose diam/sapa (kiri) dan diam/menguap (kanan, bila tidak menggenggam
+  // benda). Posisi dihitung dari geometri lengan yang sama dengan
+  // SiPenasaran (bahu/siku/tangan pose diam), diputar putarKiri/Kanan.
+  const flip = Boolean((sisa as { flip?: boolean }).flip);
+  const tanganBebas = (
+    sisi: "kiri" | "kanan",
+  ): { x: number; y: number; putar: number } => {
+    const bahu: [number, number] = sisi === "kiri" ? [118, 300] : [302, 300];
+    const siku: [number, number] = sisi === "kiri" ? [76, 386] : [344, 386];
+    const tangan: [number, number] = sisi === "kiri" ? [92, 458] : [328, 458];
+    const putar = sisi === "kiri" ? putarKiri : putarKanan;
+    const tXY = putarTitik(tangan, bahu, putar);
+    const sXY = putarTitik(siku, bahu, putar);
+    // jari mengarah menjauhi siku (melanjutkan lengan bawah)
+    const sudut =
+      (Math.atan2(tXY[1] - sXY[1], tXY[0] - sXY[0]) * 180) / Math.PI - 90;
+    return { x: flip ? 420 - tXY[0] : tXY[0], y: tXY[1] + geserY, putar: flip ? -sudut : sudut };
+  };
+  const bebasKiri = pose === "diam" || pose === "sapa";
+  const bebasKanan = (pose === "diam" || pose === "menguap") && !adaBenda;
 
   return (
     <div
@@ -359,31 +528,60 @@ export const SiBergerak: React.FC<
         amplitudoLangkah={amplitudoLangkah}
         sembunyikanTanganKanan={adaBenda}
       />
+      {/* tangan bebas rileks di atas tangan bawaan bola+jari kipas */}
+      {bebasKiri &&
+        (() => {
+          const tb = tanganBebas("kiri");
+          return (
+            <div style={{ position: "absolute", left: tb.x * skalaKoord, top: tb.y * skalaKoord, width: 0, height: 0, overflow: "visible" }}>
+              <div style={{ position: "absolute", left: 0, top: 0, transform: "translate(-50%,-50%)" }}>
+                <TanganBebas width={112 * skalaKoord} putar={tb.putar} cermin={flip} />
+              </div>
+            </div>
+          );
+        })()}
+      {bebasKanan &&
+        (() => {
+          const tb = tanganBebas("kanan");
+          return (
+            <div style={{ position: "absolute", left: tb.x * skalaKoord, top: tb.y * skalaKoord, width: 0, height: 0, overflow: "visible" }}>
+              <div style={{ position: "absolute", left: 0, top: 0, transform: "translate(-50%,-50%)" }}>
+                <TanganBebas width={112 * skalaKoord} putar={tb.putar} cermin={!flip} />
+              </div>
+            </div>
+          );
+        })()}
       {adaBenda && genggamXY && (
         // SATU transform untuk benda + tangan penggenggam: keduanya tidak
         // bisa bergeser relatif. Titik genggam benda ditaruh persis di
-        // titik tangan; benda tetap tegak (menggantung dari gagang),
-        // tangan+jari digambar di atasnya melingkari gagang.
+        // titik tangan; benda menggantung dari gagang dan berayun
+        // pendulum halus; tangan+jari digambar di atasnya melingkari
+        // gagang, lengkung gagang terlihat di kedua sisi jari.
         <div
           style={{
             position: "absolute",
-            left: (genggamXY[0] + geserBenda[0]) * skalaKoord,
+            left: ((flip ? 420 - genggamXY[0] : genggamXY[0]) + geserBenda[0]) * skalaKoord,
             top: (genggamXY[1] + geserY + geserBenda[1]) * skalaKoord,
             width: 0,
             height: 0,
             overflow: "visible",
+            transform: `rotate(${ayunBenda}deg)`,
+            transformOrigin: "0 0",
           }}
         >
           <div
             style={{
               position: "absolute",
-              left: -titikGenggam[0] * ukuranBenda,
-              top: -titikGenggam[1] * ukuranBenda,
-              width: ukuranBenda,
-              height: ukuranBenda,
+              left: -titikGenggam[0] * ukuranBendaEfektif,
+              top: -titikGenggam[1] * ukuranBendaEfektif,
+              width: ukuranBendaEfektif,
+              height: ukuranBendaEfektif,
+              overflow: "visible",
             }}
           >
-            {benda}
+            <div style={{ transform: `scale(${skalaBenda})`, transformOrigin: "0 0", width: sizeBendaAsli, height: sizeBendaAsli }}>
+              {benda}
+            </div>
           </div>
           <div
             style={{
@@ -393,7 +591,7 @@ export const SiBergerak: React.FC<
               transform: "translate(-50%, -50%)",
             }}
           >
-            <TanganMenggenggam width={104 * skalaKoord} arahPergelangan={arahPergelangan} />
+            <TanganMenggenggam width={112 * skalaKoord} arahPergelangan={flip ? 180 - arahPergelangan : arahPergelangan} />
           </div>
         </div>
       )}
