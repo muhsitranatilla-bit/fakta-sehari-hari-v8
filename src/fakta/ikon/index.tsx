@@ -973,6 +973,52 @@ export const TasSekolah: KomponenIkon = ({ size, warna = "#1d6fd1", warna2 = "#f
   </Ikon>
 );
 
+
+/** Fondasi beton: plat + strip kaki di tanah galian, besi tulangan mencuat. */
+export const Fondasi: KomponenIkon = ({ size, warna = "#cfc8b8", warna2 = "#8a5a33", shading }) => (
+  <Ikon size={size}>
+    <BayanganTanah varian="tegas" cx={60} cy={112} rx={52} ry={6.5} shading={shading} />
+    <path d="M6 96 L114 96 L106 112 L14 112 Z" fill={warna2} {...garis} strokeWidth={5.5} />
+    <rect x={16} y={66} width={88} height={20} rx={4} fill={warna} {...garis} strokeWidth={5.5} />
+    <rect x={28} y={86} width={64} height={14} fill="#b8b0a0" {...garis} strokeWidth={5} />
+    {[34, 60, 86].map((x) => (
+      <g key={x} stroke="#6e7680" strokeWidth={5} strokeLinecap="round">
+        <line x1={x - 5} y1={66} x2={x - 5} y2={30} /><line x1={x + 5} y1={66} x2={x + 5} y2={30} />
+        <line x1={x - 5} y1={42} x2={x + 5} y2={42} />
+      </g>
+    ))}
+    <path d="M22 74 L52 74" stroke="#ffffff" strokeWidth={5} strokeLinecap="round" opacity={0.55} />
+  </Ikon>
+);
+
+/** Rangka beton: dua kolom + balok atas, siluet rangka rumah belum berdinding. */
+export const Rangka: KomponenIkon = ({ size, warna = "#cfc8b8", warna2 = "#a89f8d", shading }) => (
+  <Ikon size={size}>
+    <BayanganTanah varian="tegas" cx={60} cy={112} rx={50} ry={6.5} shading={shading} />
+    <rect x={12} y={100} width={96} height={12} rx={4} fill={warna2} {...garis} strokeWidth={5} />
+    <rect x={20} y={34} width={16} height={68} fill={warna} {...garis} strokeWidth={5.5} />
+    <rect x={84} y={34} width={16} height={68} fill={warna} {...garis} strokeWidth={5.5} />
+    <rect x={52} y={48} width={16} height={54} fill={warna} {...garis} strokeWidth={5} opacity={0.92} />
+    <rect x={10} y={16} width={100} height={18} rx={4} fill={warna} {...garis} strokeWidth={5.5} />
+    <path d="M16 24 L52 24" stroke="#ffffff" strokeWidth={5} strokeLinecap="round" opacity={0.55} />
+  </Ikon>
+);
+
+/** Rol cat: rol krem bertekstur cat, rangka kawat, gagang di bawah tengah
+ *  (titik genggam SiBergerak [0.5, 0.82]). */
+export const RolCat: KomponenIkon = ({ size, warna = "#f6c177", warna2 = "#1d6fd1", shading }) => (
+  <Ikon size={size}>
+    <rect x={18} y={14} width={84} height={34} rx={15} fill={warna} {...garis} strokeWidth={6} />
+    {[34, 52, 70, 88].map((x) => (
+      <path key={x} d={`M${x} 17 Q${x + 5} 31 ${x} 45`} fill="none" stroke="#d99a55" strokeWidth={4.5} opacity={0.8} />
+    ))}
+    <path d="M26 24 L58 24" stroke="#ffffff" strokeWidth={6} strokeLinecap="round" opacity={0.6} />
+    <path d="M102 31 L108 31 L108 58 L66 58" fill="none" stroke="#6e7680" strokeWidth={6} strokeLinecap="round" />
+    <rect x={52} y={56} width={17} height={46} rx={8} fill={warna2} {...garis} strokeWidth={5.5} />
+    <path d="M57 66 L57 92" stroke="#ffffff" strokeWidth={4.5} strokeLinecap="round" opacity={0.5} />
+  </Ikon>
+);
+
 // ---------------------------------------------------------------- katalog
 
 /** Daftar semua ikon untuk contact sheet / QA parent. */
@@ -993,6 +1039,9 @@ export const IKON_KATALOG: { nama: string; komponen: KomponenIkon }[] = [
   { nama: "Rumah", komponen: Rumah },
   { nama: "Bata", komponen: Bata },
   { nama: "Atap", komponen: Atap },
+  { nama: "Fondasi", komponen: Fondasi },
+  { nama: "Rangka", komponen: Rangka },
+  { nama: "RolCat", komponen: RolCat },
   { nama: "Pohon", komponen: Pohon },
   { nama: "Daun", komponen: Daun },
   { nama: "UangKoin", komponen: UangKoin },

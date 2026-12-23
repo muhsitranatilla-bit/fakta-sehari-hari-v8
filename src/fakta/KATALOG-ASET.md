@@ -172,7 +172,7 @@ PompaAir, Pipa, TetesAir, NasiPiring, Kopi, KeranjangPasar), tubuh
 (Otak — bentuk otak berlekuk, bukan awan — Mata, Telinga, Mulut,
 TanganIkon, Hati), waktu/alam (JamDinding, Matahari, Bulan, Bintang,
 HujanAwan, Api, Petir, TidurZzz, Pohon, Daun), rumah/motor (Rumah, Atap,
-Bata, Motor), umum (UangKoin, TandaTanya, TandaSeru, Panah, GrafikNaik,
+Bata, Fondasi, Rangka, RolCat, Motor), umum (UangKoin, TandaTanya, TandaSeru, Panah, GrafikNaik,
 GrafikTurun, Baterai, HP, Buku, TasSekolah).
 
 ```tsx

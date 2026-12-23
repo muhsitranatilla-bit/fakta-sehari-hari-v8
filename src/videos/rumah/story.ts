@@ -51,7 +51,7 @@ export const OVERLAYS: Record<number, Overlay> = {
   1: { labels: [{ text: "TANAH KOSONG", x: 330, y: 150, tx: 445, ty: 765, at: 4, until: 39 }] },
   2: { labels: [
     { text: "1. FONDASI", x: 350, y: 470, tx: 560, ty: 825, at: 222, until: 370 },
-    { text: "2. RANGKA", x: 380, y: 130, tx: 580, ty: 545, at: 370, until: 454 },
+    { text: "2. RANGKA", x: 380, y: 130, tx: 415, ty: 335, at: 370, until: 454 },
   ] },
   3: { labels: [
     { text: "3. DINDING", x: 390, y: 290, tx: 540, ty: 700, at: 475, until: 565 },
@@ -59,7 +59,12 @@ export const OVERLAYS: Record<number, Overlay> = {
   ] },
   // 5. FINISHING tidak lagi muncul di awal S4: pop saat "dinding dicat"
   // (f859), setelah pipa/kabel/lantai disebut satu-satu.
-  4: { labels: [{ text: "5. FINISHING", x: 400, y: 150, tx: 540, ty: 760, at: 859, until: 967 }] },
+  4: { labels: [
+    { text: "PIPA AIR", x: 90, y: 300, tx: 525, ty: 600, at: 701, until: 755 },
+    { text: "KABEL LISTRIK", x: 330, y: 210, tx: 405, ty: 560, at: 755, until: 802 },
+    { text: "LANTAI", x: 380, y: 300, tx: 470, ty: 700, at: 802, until: 859 },
+    { text: "5. FINISHING", x: 400, y: 150, tx: 540, ty: 760, at: 859, until: 967 },
+  ] },
   5: { cta: true, sequence: true },
 };
 /** Subtitle 1 baris timing asli per frasa dari words.json, kata kunci kuning. */
@@ -109,30 +114,62 @@ const run = (keys: Key[], f: number) => {
   }
   return cur;
 };
-const pushK = (f: number, f0: number, rate: number) => Math.exp(-rate * Math.max(0, f - f0));
-const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>
-  ({ pos: [look[0] + (pos[0] - look[0]) * k, look[1] + (pos[1] - look[1]) * k, look[2] + (pos[2] - look[2]) * k], look, ...rest });
-const drift = (f: number, f0: number) => 0.04 * Math.sin((2 * Math.PI * (f - f0)) / 180);
 
-const base = (f0: number) => (f: number) =>
-  dolly([0, 1.85, 6.4], [drift(f, f0), 1.5, -0.3], pushK(f, f0, 0.0006), { fov: 42 });
+// v3 (Sitran 2026-12-23): kamera FOKUS ke bagian yang dijelaskan, bukan
+// ke orang. Tiap beat narasi = close-up subjeknya (tanah tapak, fondasi,
+// rangka, dinding, atap, pipa, kabel, lantai, cat, pintu/jendela, rumah
+// jadi) memenuhi frame; Si kecil di pinggir sebagai overlay penunjuk.
+// Transisi antar beat glide halus ~26 frame; hard cut hanya antar adegan.
+const K = (pos: V3, look: V3, fov = 42): Shot => ({ pos, look, fov });
+// orbit recap S5: kamera mengelilingi rumah jadi dari kiri ke kanan
+const orbit = (f: number): Shot => {
+  const u = glide((f - 967) / 291);
+  const ang = (-0.62 + 1.24 * u);
+  const r = 8.4 - 0.5 * Math.sin(u * Math.PI);
+  return K([0.45 + Math.sin(ang) * r, 2.2, -1.6 + Math.cos(ang) * r], [0.45, 1.05, -1.6]);
+};
 const CAMS: Record<number, Key[]> = {
-  1: [{ f: 0, s: base(0) }],
-  2: [{ f: 189, s: base(189) }],
-  3: [{ f: 454, s: base(454) }],
-  4: [{ f: 701, s: base(701) }],
-  5: [{ f: 967, s: base(967) }],
+  // S1: tapak tanah penuh frame -> rumah pop-up close -> tarik untuk urutan
+  1: [
+    { f: 0, s: () => K([1.15, 2.45, 2.9], [0.3, 0.25, -1.7]) },
+    { f: 39, dur: 24, s: () => K([-0.15, 1.8, 2.75], [0.45, 0.85, -1.75]) },
+    { f: 145, dur: 26, s: () => K([-0.5, 2.0, 3.4], [0.45, 0.8, -1.7]) },
+  ],
+  // S2: fondasi close rendah -> rangka/kolom naik memenuhi frame
+  2: [
+    { f: 189, s: () => K([2.1, 1.55, 1.7], [0.35, 0.22, -1.35]) },
+    { f: 338, dur: 28, s: () => K([1.9, 1.95, 2.3], [0.45, 1.12, -1.55]) },
+  ],
+  // S3: dinding bata close -> atap/genteng close -> hujan tarik sedikit
+  3: [
+    { f: 454, s: () => K([-0.75, 1.5, 1.95], [0.25, 1.0, -1.15]) },
+    { f: 565, dur: 26, s: () => K([1.8, 2.95, 1.8], [0.45, 2.28, -1.65]) },
+    { f: 643, dur: 24, s: () => K([1.15, 2.2, 3.55], [0.45, 1.45, -1.55]) },
+  ],
+  // S4: tiap finishing close-up bagiannya sendiri
+  4: [
+    { f: 701, s: () => K([2.35, 1.35, 1.15], [1.18, 0.82, -1.05]) },
+    { f: 755, dur: 24, s: () => K([1.45, 1.5, 0.7], [0.58, 1.4, -1.05]) },
+    { f: 802, dur: 24, s: () => K([-1.05, 2.1, 2.7], [0.35, 0.05, -0.7]) },
+    { f: 859, dur: 24, s: () => K([-0.65, 1.55, 1.85], [0.55, 1.02, -1.12]) },
+    { f: 894, dur: 24, s: () => K([2.0, 1.55, 1.95], [0.62, 0.95, -1.12]) },
+  ],
+  // S5: orbit keliling rumah jadi saat recap, lalu tarik untuk CTA
+  5: [
+    { f: 967, s: orbit },
+    { f: 1258, dur: 26, s: () => K([-0.35, 1.9, 5.3], [0.45, 1.1, -1.55]) },
+  ],
 };
 export const camAt = (id: number, f: number): Cam => run(CAMS[id], f);
 
 // ---------------- DOF ----------------
 export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
 export const DOF: Dof[] = [
-  { f: 0, cInf: 9, focus: () => SI_EYES[1] },
-  { f: 189, cInf: 9, focus: () => SI_EYES[2] },
-  { f: 454, cInf: 9, focus: () => SI_EYES[3] },
-  { f: 701, cInf: 9, focus: () => SI_EYES[4] },
-  { f: 967, cInf: 9, focus: () => SI_EYES[5] },
+  { f: 0, cInf: 7 },
+  { f: 189, cInf: 7 },
+  { f: 454, cInf: 7 },
+  { f: 701, cInf: 7 },
+  { f: 967, cInf: 7 },
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;

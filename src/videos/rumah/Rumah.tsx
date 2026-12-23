@@ -17,6 +17,8 @@ import { LensBlur, GrainEffect } from "./lensblur";
 import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "./grade";
 import { TOTAL, SHOTS, layersAt, dofAt, OVERLAYS, Label, subAt, Sub } from "./story";
 import { SubtitleChunk, PillLabel, useFontFakta, FONT_TEKS } from "../../fakta/teks";
+import { SiBergerak, type Gesture } from "../../fakta/gesture";
+import { Bata, Atap, Rumah as IkonRumah, Fondasi, Rangka, RolCat } from "../../fakta/ikon";
 
 export const RUMAH_FRAMES = TOTAL;
 
@@ -74,7 +76,7 @@ const Sequence: React.FC<{ f: number }> = ({ f }) => {
   const steps = ["1 FONDASI", "2 RANGKA", "3 DINDING", "4 ATAP", "5 FINISHING"];
   const at = [1055, 1088, 1110, 1130, 1158];
   return (
-    <div style={{ position: "absolute", left: 14, right: 110, top: 122, display: "flex",
+    <div style={{ position: "absolute", left: 8, right: 96, top: 118, display: "flex",
       alignItems: "center", justifyContent: "center", gap: 4 }}>
       {steps.map((st, i) => (
         <React.Fragment key={st}>
@@ -82,8 +84,8 @@ const Sequence: React.FC<{ f: number }> = ({ f }) => {
             fontWeight: 700, color: "#FFFFFF", textShadow: "0 2px 0 #0F2A44, 0 3px 8px rgba(0,0,0,0.4)",
             opacity: clamp01((f - at[i]) / 6) }}>{"\u2192"}</div> : null}
           <div style={{ background: i === 4 ? "#FF8A00" : "#FFFFFF", color: i === 4 ? "#FFFFFF" : "#0F2A44",
-            fontFamily: FONT_TEKS, fontSize: 16, fontWeight: 700,
-            padding: "7px 8px", borderRadius: 999, whiteSpace: "nowrap",
+            fontFamily: FONT_TEKS, fontSize: 17, fontWeight: 700,
+            padding: "8px 8px", borderRadius: 999, whiteSpace: "nowrap",
             border: "3px solid #1c1a17", boxShadow: "0 3px 0 #1c1a17",
             transform: `scale(${pop(f, at[i], 9)})` }}>{st}</div>
         </React.Fragment>
@@ -106,6 +108,86 @@ const CtaPanel: React.FC<{ f: number }> = ({ f }) => f < 1258 ? null : (
   </div>
 );
 
+/** Si chibi v2 di pinggir kiri bawah, tampil SESUAI KONTEN (v3.1,
+ *  verdict Sitran 2026-12-24): dibesarkan ke lebar 280px = tinggi
+ *  ~387px = 30% tinggi frame (v3 hanya 21%, terlalu kecil), tetap di
+ *  pinggir tidak menutupi subjek. Tampil di hook, reaksi, beat dia
+ *  menyebabkan aksi (angkat bata, cat), recap, CTA. SEMBUNYI di beat
+ *  close-up penjelasan murni (fondasi, rangka, atap, pipa, kabel,
+ *  lantai) agar penonton fokus ke subjek narasi. Masuk/keluar geser
+ *  halus 14 frame, bukan kedip. Label nama hanya ~60 frame pertama
+ *  dan ~45 frame tiap dia kembali tampil, tidak permanen. Bayangan
+ *  tanah di bawah kaki agar tidak melayang. */
+const SI_BEATS: { a: number; b: number; g: Gesture; tampil: boolean }[] = [
+  { a: 0, b: 66, g: "tunjuk", tampil: true },
+  { a: 66, b: 145, g: "geleng", tampil: true },
+  { a: 145, b: 189, g: "berpikir", tampil: true },
+  { a: 189, b: 454, g: "tunjuk", tampil: false }, // fondasi + rangka close-up
+  { a: 454, b: 565, g: "angkatBenda", tampil: true }, // dia mengangkat bata
+  { a: 565, b: 643, g: "tunjuk", tampil: false }, // atap/kaso-genteng
+  { a: 643, b: 701, g: "kaget", tampil: true }, // reaksi hujan
+  { a: 701, b: 859, g: "tunjuk", tampil: false }, // pipa, kabel, lantai
+  { a: 859, b: 894, g: "angkatBenda", tampil: true }, // dia memegang rol cat
+  { a: 894, b: 967, g: "tunjuk", tampil: true }, // pintu/jendela terpasang
+  { a: 967, b: 1055, g: "tunjuk", tampil: true },
+  { a: 1055, b: 1188, g: "angguk", tampil: true },
+  { a: 1188, b: 1258, g: "tertawa", tampil: true },
+  { a: 1258, b: 1339, g: "sapa", tampil: true },
+];
+const SI_W = 280;
+const SiOverlay: React.FC<{ f: number }> = ({ f }) => {
+  const idx = SI_BEATS.findIndex((x) => f >= x.a && f < x.b);
+  const beat = SI_BEATS[idx < 0 ? 0 : idx];
+  const prev = idx > 0 ? SI_BEATS[idx - 1] : null;
+  const next = idx >= 0 && idx < SI_BEATS.length - 1 ? SI_BEATS[idx + 1] : null;
+  // Faktor tampil 0..1: geser masuk 14 frame saat beat tampil dimulai
+  // setelah sembunyi; geser keluar 14 frame terakhir sebelum sembunyi.
+  let u = beat.tampil ? 1 : 0;
+  if (beat.tampil && prev && !prev.tampil) u = clamp01((f - beat.a) / 14);
+  if (beat.tampil && next && !next.tampil) u = Math.min(u, clamp01((beat.b - f) / 14));
+  if (u <= 0) return null;
+  const ease = u * u * (3 - 2 * u);
+  const geserX = (1 - ease) * -230;
+  // Label: 60 frame pertama video, lalu 45 frame tiap kembali tampil.
+  const kembali = prev && !prev.tampil;
+  const labelTampil = f < 60 || (kembali && f - beat.a < 45);
+  return (
+    <div style={{ position: "absolute", left: 24, bottom: 318, width: SI_W,
+      transform: `translateX(${geserX}px)`, opacity: 0.25 + 0.75 * ease }}>
+      <div style={{ position: "absolute", left: 38, bottom: -12, width: 215, height: 38,
+        borderRadius: "50%", background: "rgba(40,30,18,0.48)", filter: "blur(4px)" }} />
+      <SiBergerak gesture={beat.g} mulai={beat.a} width={SI_W}
+        benda={beat.g === "angkatBenda" ? (beat.a >= 859 ? <RolCat size={150} /> : <Bata size={150} />) : undefined}
+        titikGenggam={beat.a >= 859 ? [0.5, 0.82] : [0.5, 0.5]} />
+      {labelTampil ? (
+        <div style={{ position: "absolute", left: 92, top: -34, background: "#1d6fd1",
+          color: "#fff", fontFamily: FONT_TEKS, fontWeight: 700, fontSize: 19,
+          padding: "3px 14px", borderRadius: 999, border: "3px solid #1c1a17",
+          whiteSpace: "nowrap", transform: `scale(${pop(f, kembali ? beat.a : 0, 8)})` }}>SI PENASARAN</div>
+      ) : null}
+    </div>
+  );
+};
+
+/** Ikon langkah recap S5: pop berurutan mengikuti chip urutan, di atas
+ *  rumah yang sedang di-orbit kamera (recap hidup, durasi tetap). */
+const RecapIcons: React.FC<{ f: number }> = ({ f }) => {
+  const items = [
+    { at: 1055, el: <Fondasi size={104} /> }, { at: 1088, el: <Rangka size={104} /> },
+    { at: 1110, el: <Bata size={104} /> }, { at: 1130, el: <Atap size={104} /> },
+    { at: 1158, el: <IkonRumah size={104} /> },
+  ];
+  return (
+    <div style={{ position: "absolute", left: 24, right: 124, top: 182, display: "flex",
+      justifyContent: "space-between" }}>
+      {items.map((it, i) => (
+        <div key={i} style={{ transform: `scale(${Math.max(0.001, pop(f, it.at, 9))})`,
+          filter: "drop-shadow(0 4px 0 rgba(28,26,23,0.35))" }}>{it.el}</div>
+      ))}
+    </div>
+  );
+};
+
 const Overlays: React.FC<{ id: number; f: number }> = ({ id, f }) => {
   useFontFakta();
   const o = OVERLAYS[id];
@@ -115,8 +197,9 @@ const Overlays: React.FC<{ id: number; f: number }> = ({ id, f }) => {
   return (
     <>
       {(o.labels ?? []).filter((l) => f >= l.at && f < l.until).map((l) => <NameLabel key={l.text} label={l} f={f} />)}
-      {o.sequence ? <Sequence f={f} /> : null}
+      {o.sequence ? <><Sequence f={f} /><RecapIcons f={f} /></> : null}
       {o.cta ? <CtaPanel f={f} /> : null}
+      <SiOverlay f={f} />
       {chunk ? <SubtitleChunk kata={chunk.kata} keyword={chunk.keyword} ukuran={38} bawah={992} pop={chunk.pop} /> : null}
     </>
   );

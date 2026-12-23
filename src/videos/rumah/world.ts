@@ -10,7 +10,7 @@ import { ctex, grassHD, brick, roofHD, beamHD } from "./paint";
 import { LIGHTS, LOOK } from "./lights";
 import { TONE, CHAR, untone } from "./shade";
 import { NOINK } from "./ink";
-import { Pool, Actor, Fx, stage, BODY } from "./cast";
+import { Pool, Actor, Fx, BODY, type Place, type FxPlace } from "./cast";
 import { FPS, camAt, clamp01, easeOutBack, smooth } from "./story";
 
 const SUN_DIR = V(-0.35, 0.75, -0.55).normalize();
@@ -95,6 +95,10 @@ export class World {
   private rollerG = new THREE.Group(); // S4 rol cat naik-turun
   private lampGlow: THREE.Mesh | null = null; // S4 lampu teras berdenyut
   // S4 finishing berurutan mengikuti narasi (tidak jadi duluan):
+  private roofRightG = new THREE.Group(); // genteng kanan turun f600-640 (atap utuh saat hujan)
+  private barrowG = new THREE.Group(); // gerobak foreground dikecilkan/digeser (audit v3.1)
+  private sunDisc: THREE.Mesh | null = null;
+  private sunHalo: THREE.Mesh | null = null;
   private pipeG = new THREE.Group(); // pipa air f701
   private cableG = new THREE.Group(); // kabel + lampu f755
   private floorG = new THREE.Group(); // lantai/teras f802
@@ -142,12 +146,12 @@ export class World {
     M.tile = lam("rmTileM", () => ({ map: tileTex() }));
     M.cement = lam("rmCementM", () => ({ map: cementTex() }));
     lamC("concrete", "#E2DACB"); lamC("concreteDark", "#BDB2A0"); lamC("trench", "#6B4A2F");
-    lamC("plaster", "#EAE2D0"); lamC("paintCream", "#FBD9A0"); lamC("paintPeach", "#F2B978");
+    lamC("plaster", "#EAE2D0"); lamC("paintCream", "#F6C177"); lamC("paintPeach", "#F2B978");
     lamC("white", "#FFF6E8"); lamC("doorBrown", "#7A4A2A"); lamC("glass", "#7FB3E8");
     lamC("curtain", "#FF8A00"); lamC("trunk", "#6B4226"); lamC("leaf", "#3E7D4E");
     lamC("leafLight", "#5FA85F"); lamC("sand", "#E3C493"); lamC("brickSolid", "#B44F35");
     lamC("orange", "#FF8A00"); lamC("yellow", "#FFC53D"); lamC("blue", "#2E6DB4");
-    lamC("pipeBlue", "#3F8FD2"); lamC("cable", "#2B2B33"); lamC("steel", "#8D949C");
+    lamC("pipeBlue", "#7FA8B8"); lamC("cable", "#2B2B33"); lamC("steel", "#8D949C");
     lamC("red", "#D23B3B"); lamC("pink", "#F2A7C3"); lamC("purple", "#7B5AC9");
     lamC("fencePanel", "#F2E3BC"); lamC("farCream", "#F5E9D0"); lamC("farPink", "#F2C9D4");
     lamC("farBlue", "#BFD9EE"); lamC("roofFar", "#A85A28"); lamC("stone", "#B9B0A0"); M.garden = lam("rmGarden", () => ({ map: grassHD(), color: "#8FB573" })); lamC("interior", "#4A3428");
@@ -245,7 +249,9 @@ export class World {
       brickStack(b2, 1.58, -1.18);
       cone(b2, M.sand, 1.78, 0.3, -2.05, 0.48, 0.6);
       cementSacks(b2, -1.32, -1.35);
-      wheelbarrow(b2, 0.62, 0.5);
+      { const bb = new Batch(); wheelbarrow(bb, 0.62, 0.5); bb.build(this.barrowG);
+        this.barrowG.scale.setScalar(0.7); this.barrowG.position.set(0.95, 0, -0.42);
+        R.add(this.barrowG); }
       bucket(b2, -1.02, -0.35, M.blue); bucket(b2, 1.62, -0.85, M.red);
       shovel(b2, 1.58, -1.25);
       planks(b2, -1.28, 0.35);
@@ -254,10 +260,10 @@ export class World {
       // matahari + awan
       const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(1.4, 40),
         new THREE.MeshBasicMaterial({ color: "#FFF3C4", fog: false }));
-      sunDisc.position.set(-6.2, 7.9, -24); sunDisc.layers.set(NOINK); common.add(sunDisc);
+      sunDisc.position.set(-6.2, 7.9, -24); sunDisc.layers.set(NOINK); common.add(sunDisc); this.sunDisc = sunDisc;
       const halo = new THREE.Mesh(new THREE.CircleGeometry(2.0, 40),
         new THREE.MeshBasicMaterial({ color: "#FFE9A8", transparent: true, opacity: 0.3, fog: false }));
-      halo.position.set(-6.2, 7.9, -24.5); halo.layers.set(NOINK); common.add(halo);
+      halo.position.set(-6.2, 7.9, -24.5); halo.layers.set(NOINK); common.add(halo); this.sunHalo = halo;
       for (const [cx, cy, cz, cs] of [[-4.6, 10.0, -22, 1.15], [4.8, 10.8, -24, 1.35], [0.4, 12.2, -28, 1.6], [2.4, 9.2, -20, 0.85]] as const) {
         const cg = new THREE.CircleGeometry(1, 28); cg.scale(1.9, 0.55, 1);
         const cm = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: "#FFFFFF", transparent: true, opacity: 0.94, fog: false }));
@@ -427,6 +433,10 @@ export class World {
       beam(rb, M.wood, ex0, RIDGE_Y, RIDGE_Z, ex1, RIDGE_Y, RIDGE_Z, 0.08);
       beam(rb, M.wood, 0.5, WALL_H - 0.02, HZf + 0.24, ex1, WALL_H - 0.02, HZf + 0.24, 0.07);
       rb.build(this.roofG); g.add(this.roofG);
+      const rrb = new Batch();
+      rrb.add(quad(V(0.5, WALL_H - 0.04, HZf + 0.26), V(ex1, WALL_H - 0.04, HZf + 0.26), V(ex1, RIDGE_Y, RIDGE_Z), V(0.5, RIDGE_Y, RIDGE_Z), 1.4, 1.5), M.roof);
+      box(rrb, M.white, 0.5, WALL_H - 0.1, HZf + 0.22, ex1, WALL_H - 0.02, HZf + 0.3);
+      rrb.build(this.roofRightG); g.add(this.roofRightG);
       ladder(b, -0.15, HZf + 0.05, WALL_H + 0.3);
       // tumpukan genteng di tanah + ember
       for (let i = 0; i < 4; i++) box(b, M.roofFar, 1.62, i * 0.09, -0.72, 2.02, i * 0.09 + 0.08, -0.34);
@@ -459,8 +469,20 @@ export class World {
     {
       const g = new THREE.Group(); const b = new Batch();
       foundation(b);
+      // interior gelap di balik lubang pintu/jendela: lubang terbaca
+      // lubang sungguhan sebelum pintu/jendela dipasang (v3)
+      box(b, M.interior, HX0 + 0.08, 0.3, HZb + 0.1, HX1 - 0.08, WALL_H - 0.05, HZf - 0.14);
       // dinding: kiri masih plester abu, kanan sudah dicat krem (sedang dicat)
       walls(b, M.plaster, M.plaster);
+      // kusen kayu gelap mengelilingi lubang pintu (x0,75-1,15) &
+      // jendela (x-0,32-0,34, y0,8-1,5) sejak awal S4
+      box(b, M.doorBrown, 0.7, 0.3, HZf + 0.03, 0.77, 1.47, HZf + 0.09);
+      box(b, M.doorBrown, 1.13, 0.3, HZf + 0.03, 1.2, 1.47, HZf + 0.09);
+      box(b, M.doorBrown, 0.7, 1.4, HZf + 0.03, 1.2, 1.47, HZf + 0.09);
+      box(b, M.doorBrown, -0.39, 0.74, HZf + 0.03, -0.32, 1.56, HZf + 0.09);
+      box(b, M.doorBrown, 0.34, 0.74, HZf + 0.03, 0.41, 1.56, HZf + 0.09);
+      box(b, M.doorBrown, -0.39, 1.49, HZf + 0.03, 0.41, 1.56, HZf + 0.09);
+      box(b, M.doorBrown, -0.39, 0.74, HZf + 0.03, 0.41, 0.81, HZf + 0.09);
       const pb2 = new Batch();
       box(pb2, M.paintCream, 0, 0.3, HZf + 0.055, HX1 - 0.34, WALL_H, HZf + 0.075);
       pb2.build(this.paintG); this.paintG.position.x = 0.34; g.add(this.paintG);
@@ -471,23 +493,36 @@ export class World {
       const doorB = new Batch(); doorWindow(doorB, false); doorB.build(this.doorG); g.add(this.doorG);
       const floorB = new Batch(); terrace(floorB); floorB.build(this.floorG); g.add(this.floorG);
       const pipeB = new Batch();
-      cyl(pipeB, M.pipeBlue, 1.32, 0.85, HZf + 0.14, 0.045, 1.5);
-      cyl(pipeB, M.pipeBlue, 1.05, 0.32, HZf + 0.14, 0.045, 0.6, 0, 0, Math.PI / 2);
-      cyl(pipeB, M.red, 1.32, 1.45, HZf + 0.18, 0.07, 0.06, Math.PI / 2);
+      cyl(pipeB, M.pipeBlue, 1.32, 0.85, HZf + 0.12, 0.03, 1.5);
+      cyl(pipeB, M.pipeBlue, 1.08, 0.32, HZf + 0.12, 0.03, 0.52, 0, 0, Math.PI / 2);
+      sph(pipeB, M.pipeBlue, 1.32, 0.32, HZf + 0.12, 0.04, 0.04, 0.04);
+      for (const cy of [0.55, 1.15]) box(pipeB, M.steel, 1.27, cy, HZf + 0.05, 1.37, cy + 0.05, HZf + 0.13);
+      cyl(pipeB, M.steel, 1.32, 1.45, HZf + 0.15, 0.028, 0.09, Math.PI / 2);
+      cyl(pipeB, M.red, 1.32, 1.45, HZf + 0.2, 0.05, 0.035, Math.PI / 2);
       pipeB.build(this.pipeG); g.add(this.pipeG);
       const cableB = new Batch();
-      beam(cableB, M.cable, 0.55, 1.78, HZf + 0.12, 0.55, 1.35, HZf + 0.12, 0.035);
-      beam(cableB, M.cable, 0.55, 1.78, HZf + 0.12, 1.32, 1.78, HZf + 0.12, 0.035);
-      sph(cableB, M.yellow, 0.55, 1.28, HZf + 0.16, 0.07, 0.09, 0.07);
+      // alur kabel tertanam di dinding (galian gelap) vertikal + horizontal
+      box(cableB, M.concreteDark, 0.495, 0.5, HZf + 0.05, 0.605, 1.86, HZf + 0.075);
+      box(cableB, M.concreteDark, 0.55, 1.735, HZf + 0.05, 1.34, 1.845, HZf + 0.075);
+      beam(cableB, M.cable, 0.55, 1.82, HZf + 0.09, 0.55, 0.62, HZf + 0.09, 0.04);
+      beam(cableB, M.cable, 0.55, 1.79, HZf + 0.09, 1.32, 1.79, HZf + 0.09, 0.04);
+      // kotak sambung + stopkontak di ujung alur
+      box(cableB, M.white, 0.465, 1.68, HZf + 0.07, 0.635, 1.88, HZf + 0.13);
+      box(cableB, M.white, 0.48, 0.52, HZf + 0.07, 0.62, 0.68, HZf + 0.12);
+      box(cableB, M.cable, 0.515, 0.585, HZf + 0.12, 0.54, 0.615, HZf + 0.13);
+      box(cableB, M.cable, 0.56, 0.585, HZf + 0.12, 0.585, 0.615, HZf + 0.13);
+      // lampu gantung berkap di cabang kabel
+      beam(cableB, M.cable, 0.55, 1.79, HZf + 0.09, 0.55, 1.42, HZf + 0.22, 0.03);
+      cone(cableB, M.orange, 0.55, 1.38, HZf + 0.24, 0.14, 0.13);
+      sph(cableB, M.yellow, 0.55, 1.29, HZf + 0.24, 0.075, 0.09, 0.075);
       cableB.build(this.cableG); g.add(this.cableG);
       // rol cat bertiang (grup terpisah, naik-turun saat "dicat") + kaleng cat
       const rolb = new Batch();
-      beam(rolb, M.wood, 0.28, 0.05, HZf + 0.62, 0.4, 1.5, HZf + 0.14, 0.04);
       cyl(rolb, M.paintCream, 0.41, 1.56, HZf + 0.13, 0.07, 0.3, 0, 0, Math.PI / 2);
       rolb.build(this.rollerG); g.add(this.rollerG);
       this.lampGlow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12),
         new THREE.MeshBasicMaterial({ color: "#FFE9A8", transparent: true, opacity: 0.35, depthWrite: false }));
-      this.lampGlow.position.set(0.55, 1.28, HZf + 0.16); this.lampGlow.layers.set(NOINK); g.add(this.lampGlow);
+      this.lampGlow.position.set(0.55, 1.29, HZf + 0.24); this.lampGlow.layers.set(NOINK); g.add(this.lampGlow);
       cyl(b, M.blue, 0.12, 0.17, HZf + 0.72, 0.16, 0.34, 0, 0, 0, 0.18);
       cyl(b, M.paintCream, 0.12, 0.35, HZf + 0.72, 0.15, 0.03);
       b.build(g); R.add(g); this.groups[4] = g;
@@ -543,6 +578,7 @@ export class World {
     const t = f / FPS;
     for (let i = 1; i <= 5; i++) if (this.groups[i]) this.groups[i].visible = i === id;
     this.proyek.visible = id !== 5;
+    this.barrowG.visible = id !== 5;
     this.rain.visible = id === 3 && f >= 628; // hujan hanya saat disebut
     if (id === 3) this.rain.position.y = -(((f - 454) * 0.14) % 1.1);
     // rumah pop-up S1: pop memantul di "jadi rumah" f39, menyusut di "Pertama" f145
@@ -568,6 +604,10 @@ export class World {
       // (f565), mendarat tanpa overshoot saat "genteng" (f628).
       this.roofG.visible = f >= 565;
       this.roofG.position.y = 0.4 * (1 - smooth((f - 565) / 63));
+      // genteng kanan menyusul turun "genteng" f614-643: atap UTUH
+      // melindungi saat hujan, bukan rumah rusak separuh rangka.
+      this.roofRightG.visible = f >= 600;
+      this.roofRightG.position.y = 0.32 * (1 - smooth((f - 600) / 43));
     }
     // S4: sapuan cat melebar + rol naik-turun "dicat" f859 -> "pintu" f894; lampu berdenyut
     if (id === 4) {
@@ -578,7 +618,7 @@ export class World {
       this.cableG.visible = f >= 755;
       this.floorG.visible = f >= 802;
       this.doorG.visible = f >= 894;
-      this.rollerG.visible = f >= 845;
+      this.rollerG.visible = false; // rol dipegang Si overlay (audit v3.1)
       if (this.lampGlow) { this.lampGlow.visible = f >= 755; const p = 1 + 0.25 * Math.sin((2 * Math.PI * f) / 40); this.lampGlow.scale.setScalar(p); }
     }
     // ---- camera ----
@@ -589,8 +629,15 @@ export class World {
     cam.layers.enable(NOINK);
     // ---- light rig ----
     const L = LIGHTS["day"], K = LOOK["day"];
-    this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.hemiI;
-    this.sun.color.set(L.sunCol); this.sun.intensity = L.sunI;
+    // mendung saat hujan S3: matahari tertutup, awan abu, cahaya redup
+    const mendung = id === 3 ? smooth((f - 614) / 26) : 0;
+    if (this.sunDisc) this.sunDisc.visible = mendung < 0.5;
+    if (this.sunHalo) this.sunHalo.visible = mendung < 0.5;
+    for (const c of this.clouds) (c.material as THREE.MeshBasicMaterial).color.setRGB(
+      1 - 0.38 * mendung, 1 - 0.36 * mendung, 1 - 0.3 * mendung);
+    this.fog.color.set(mendung > 0.5 ? "#aebfd0" : "#d8eafb");
+    this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.hemiI * (1 - 0.25 * mendung);
+    this.sun.color.set(L.sunCol); this.sun.intensity = L.sunI * (1 - 0.5 * mendung);
     this.sun.position.copy(focus).addScaledVector(SUN_DIR, 15); this.sun.target.position.copy(focus);
     const sc = this.sun.shadow.camera;
     sc.left = -6; sc.right = 6; sc.top = 6; sc.bottom = -6; sc.near = 1; sc.far = 30; sc.updateProjectionMatrix();
@@ -603,14 +650,16 @@ export class World {
     CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
     // ---- sky + fog ----
     const su = this.skyMat.uniforms;
-    K.sky.c.forEach((h, i) => untone(h, su["c" + i].value));
+    K.sky.c.forEach((h, i) => { untone(h, su["c" + i].value);
+      const v = su["c" + i].value, gr = (v.r + v.g + v.b) / 3;
+      v.setRGB(v.r + (gr - v.r) * 0.75 * mendung, v.g + (gr - v.g) * 0.75 * mendung,
+        v.b + (gr - v.b) * 0.75 * mendung).multiplyScalar(1 - 0.45 * mendung); });
     const e = K.sky.e.map((deg) => THREE.MathUtils.degToRad(deg));
     su.e.value.set(e[1], e[2], e[3], e[4]);
     this.sky.position.copy(cam.position);
     scene.fog = this.fog; scene.background = null;
     // ---- cast + effects ----
-    const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
-    const st = stage(id, t, { pos: cam.position, right });
+    const st: { places: Place[]; fx: FxPlace[] } = { places: [], fx: [] }; // v3: Si overlay, bukan cast 3D
     this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     let ai = 0;
     const used: Actor[] = [];
