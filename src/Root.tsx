@@ -10,6 +10,7 @@ import { AirJam6Short, AIRJAM6_FRAMES } from "./videos/air-jam-6/AirJam6";
 import { RumahShort, RUMAH_FRAMES } from "./videos/rumah/Rumah";
 import { MotorShort, MOTOR_FRAMES } from "./videos/motor/Motor";
 import { UjiPose, UjiTeks, UjiOverlay } from "./fakta/UjiSiV2";
+import { UjiIkon, UjiBubble, UjiGerak, UjiLensa } from "./fakta/UjiIkonGerak";
 
 // Welcome to the Remotion Three Starter Kit!
 // Two compositions have been created, showing how to use
@@ -129,6 +130,11 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="UjiPose" component={UjiPose} fps={30} durationInFrames={30} width={720} height={1280} />
       <Composition id="UjiTeks" component={UjiTeks} fps={30} durationInFrames={30} width={720} height={1280} />
       <Composition id="UjiOverlay" component={UjiOverlay} fps={30} durationInFrames={30} width={720} height={1280} />
+      {/* Uji perbaikan ikon + gerakan (bukan video produksi) */}
+      <Composition id="UjiIkon" component={UjiIkon} fps={30} durationInFrames={30} width={720} height={1280} />
+      <Composition id="UjiBubble" component={UjiBubble} fps={30} durationInFrames={30} width={720} height={1280} />
+      <Composition id="UjiLensa" component={UjiLensa} fps={30} durationInFrames={30} width={720} height={1280} />
+      <Composition id="UjiGerak" component={UjiGerak} fps={30} durationInFrames={180} width={720} height={1280} />
     </>
   );
 };

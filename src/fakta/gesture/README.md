@@ -1,3 +1,6 @@
-# gesture/ — gesture library terparameter (prioritas 4 plan audit, belum dibuat)
-Timing Harinesia: arms 0,4–1 dtk, pop-in 0,1–0,2 + settle 0,5, wajah memimpin
-badan 1–3 frame, tanpa squash-stretch. Pose statis awal ada di SiPenasaran.tsx.
+# gesture/ — gesture library terparameter (prioritas 4 plan audit)
+`index.tsx`: `SiBergerak` (sapa, tunjuk, tawarkan, angkatBenda, geleng,
+angguk, tertawa, kaget, menguap, berpikir, jalanMasuk, diam).
+Timing Harinesia: lengan 0,4-1 dtk, pop-in+settle, wajah 3 frame sebelum
+lengan, tanpa squash-stretch. World-motion di `../dunia.tsx` (min 2/scene).
+Detail + contoh di KATALOG-ASET.md; klip uji komposisi `UjiGerak`.

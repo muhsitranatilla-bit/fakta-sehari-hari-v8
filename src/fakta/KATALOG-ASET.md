@@ -11,15 +11,36 @@ Struktur:
 
 ```
 src/fakta/
-  SiPenasaran.tsx   karakter chibi v2 + KacaPembesar
+  SiPenasaran.tsx   karakter chibi v2 + KacaPembesar (+ props gerak)
   teks.tsx          sistem teks + zona aman Shorts + OverlayShortsQA
-  UjiSiV2.tsx       still uji (UjiPose/UjiTeks/UjiOverlay) — bukan produksi
+  ThoughtBubble.tsx gelembung pikiran per beat + Beat
+  dunia.tsx         world-motion (awan, jam, tetes air, uap, kipas, ...)
+  ikon/index.tsx    library ikon code-drawn 38 + IKON_KATALOG
+  gesture/index.tsx SiBergerak: gesture library terparameter
+  UjiSiV2.tsx       still uji Si v2/teks — bukan produksi
+  UjiIkonGerak.tsx  uji ikon/bubble/gerak/lensa — bukan produksi
   index.ts          re-export library
-  ikon/             library ikon code-drawn (prioritas 4, belum dibuat)
   latar/            komponen lokasi spesifik (menyusul per video)
-  gesture/          gesture library terparameter (prioritas 4, belum dibuat)
 public/fonts/       Poppins-Bold.ttf, NotoSansDisplay-Black.ttf (OFL)
 ```
+
+## Aturan tambah aset baru (Sitran, 2026-12-23)
+
+Bila ikon/template/aset yang dibutuhkan video **belum ada** di library,
+agent **membuatnya sendiri saat itu juga** — tidak perlu menunggu izin
+khusus, dan tidak boleh sekali pakai lalu dibuang. Prosedurnya:
+
+1. **Cek katalog ini dulu** — pakai yang sudah ada bila sesuai; jangan
+   menggambar ulang aset yang sama dengan nama lain.
+2. **Buat parametrik** di `src/fakta/<kelompok>/` (ukuran/warna/teks/pose
+   lewat props, gaya outline tebal + warna datar konsisten dengan Si v2),
+   bukan hardcode satu video.
+3. **Uji still kecil**: terbaca di ukuran HP dan 48px; ikon juga terbaca
+   di dalam lensa kaca pembesar; gesture dicek frame 100ms (tanpa jendela
+   beku). Tambahkan ke komposisi uji bila perlu.
+4. **Masuk katalog ini**: nama, props, contoh pakai, kapan dipakai.
+5. **Commit + push** ke repo `fakta-sehari-hari-v8` (snapshot batch
+   non-workflow) agar awet dan bisa dipakai video berikutnya.
 
 ## SiPenasaran (`SiPenasaran.tsx`)
 
@@ -83,6 +104,79 @@ Contoh:
 <KartuAngka angka="70%" satuan="TUBUH" keterangan="kita isinya air" x={52} y={128} />
 ```
 
+
+## ThoughtBubble + Beat (`ThoughtBubble.tsx`)
+
+Pengganti kartu slide statis. Bubble awan di samping kepala Si, ekor
+lingkaran menuju kepala, isi diagram **bertambah satu elemen per beat
+narasi** — tidak tampil sekaligus.
+
+| Komponen | Props | Kapan dipakai |
+|---|---|---|
+| `ThoughtBubble` | `x, y, lebar, tinggi, ekorX, ekorY, muncul` (frame) | scene penjelasan; latar diredam, Si tetap besar menunjuk |
+| `Beat` | `mulai` (frame = detik kata di words.json), `x, y` (relatif bubble), `label?` | satu elemen diagram/ikon per beat, pop-in + settle |
+
+Aturan keras: tidak ada setup visual sama >4 dtk tanpa elemen/aksi baru;
+scene penjelasan maks 8 dtk sebelum ganti sudut/close-up; label Beat
+muncul bersama elemennya, tidak telat/basi.
+
+```tsx
+<ThoughtBubble x={300} y={110} lebar={392} tinggi={300} ekorX={270} ekorY={470} muncul={80}>
+  <Beat mulai={84} x={112} y={126} label="KERAN"><KeranAir size={124} /></Beat>
+  <Beat mulai={98} x={262} y={118} label="POMPA"><PompaAir size={124} /></Beat>
+</ThoughtBubble>
+```
+
+## Library ikon (`ikon/index.tsx`)
+
+Ikon code-drawn SVG viewBox 120, outline tebal + warna datar konsisten
+dengan Si v2, terbaca di 48px dan di dalam lensa kaca pembesar.
+Props bersama: `size`, `warna`, `warna2`; sebagian menerima
+`animasi` 0–1 (fase gerak kecil: tetes jatuh, uap naik, jarum berputar,
+Zzz melayang) — parent memberi fase dari frame, ikon tidak membaca frame
+sendiri. Daftar lengkap + nama tampil ada di `IKON_KATALOG` (dipakai
+contact sheet `UjiIkon`); kelompoknya: air/dapur (KeranAir, Ember,
+PompaAir, Pipa, TetesAir, NasiPiring, Kopi, KeranjangPasar), tubuh
+(Otak — bentuk otak berlekuk, bukan awan — Mata, Telinga, Mulut,
+TanganIkon, Hati), waktu/alam (JamDinding, Matahari, Bulan, Bintang,
+HujanAwan, Api, Petir, TidurZzz, Pohon, Daun), rumah/motor (Rumah, Atap,
+Bata, Motor), umum (UangKoin, TandaTanya, TandaSeru, Panah, GrafikNaik,
+GrafikTurun, Baterai, HP, Buku, TasSekolah).
+
+```tsx
+<KeranAir size={128} animasi={(frame % 36) / 36} />
+<SiPenasaran pose="kaca" objekKaca={/* ikon di dalam lensa */} />
+```
+
+Ikon yang belum ada: buat sendiri mengikuti aturan tambah aset baru di
+atas, jangan menunggu izin dan jangan sekali pakai.
+
+## Gesture library (`gesture/index.tsx`)
+
+`SiBergerak` = SiPenasaran + timing Harinesia: lengan 0,4–1 dtk,
+pop-in 0,1–0,2 + settle 0,5, **wajah berubah 3 frame sebelum lengan**,
+tanpa squash-stretch. Props: `gesture, mulai` (frame), `durasi?`,
+`ekspresi?`, `benda?` (ikon di tangan kanan), plus semua props
+SiPenasaran (varian, warnaBaju, flip, width).
+
+Gesture: `sapa` (melambai), `tunjuk`, `tawarkan` (menyodorkan benda),
+`angkatBenda`, `geleng`, `angguk`, `tertawa` (mata X), `kaget`,
+`menguap`, `berpikir` (tangan di dagu), `jalanMasuk` (kaki mengayun),
+`diam` (napas halus, bukan patung).
+
+```tsx
+<SiBergerak gesture="tawarkan" mulai={116} width={372} benda={<Ember size={128} />} />
+```
+
+## World-motion (`dunia.tsx`)
+
+Dunia ikut hidup; **checklist: minimal 2 world-motion per scene.**
+Komponen: `AwanJalan`, `JamBergerak` (jarum detik jalan), `AirMenetes`,
+`AirMengalir` (titik aliran di pipa), `DaunBergoyang`, `UapNaik`,
+`CahayaJendela`, `KipasBerputar`, `BintangKelip`. Props bersama
+`x, y, ukuran, kecepatan, fase, warna` — beri `fase` berbeda agar dua
+komponen sama tidak sinkron.
+
 ## Panduan pakai ulang untuk video baru
 
 1. Import dari `src/fakta/` (`import { SiPenasaran, SubtitleChunk } from "../fakta"`).
@@ -93,9 +187,14 @@ Contoh:
 4. Angka/fakta penting: `KartuAngka`, satu fakta satu kartu, sebut sumber.
 5. Still Fase 1 wajib dicek dengan `OverlayShortsQA` menimpa scene
    (komposisi uji terpisah seperti `UjiOverlay`) sebelum render penuh.
-6. Aset baru (ikon/latar/gesture/pose): buat parametrik di folder
-   `src/fakta/<kelompok>/`, tambahkan baris di katalog ini, commit + push.
-7. Render penuh tetap GitHub Actions (workflow umum), musik+SFX lokal
+6. Scene penjelasan: `ThoughtBubble` + `Beat` per kata narasi, bukan
+   kartu slide; maks 4 dtk setup sama, maks 8 dtk scene penjelasan.
+7. Gerak: `SiBergerak` per beat (karakter menyebabkan kejadian) +
+   minimal 2 world-motion `dunia.tsx` per scene.
+8. Aset baru (ikon/latar/gesture/pose) yang belum ada: buat sendiri saat
+   itu juga mengikuti prosedur tambah aset baru di atas — parametrik,
+   uji still kecil, masuk katalog, commit + push. Tidak perlu izin khusus.
+9. Render penuh tetap GitHub Actions (workflow umum), musik+SFX lokal
    setelah download — sesuai aturan tetap.
 
 Catatan font di repo: snapshot push hanya teks, jadi font disimpan juga
