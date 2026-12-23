@@ -153,30 +153,42 @@ export const TanganMenggenggam: React.FC<{
 }> = ({ width = 92, arahPergelangan = 180, shading }) => {
   const s = useIntensitasShading(shading);
   const rad = (arahPergelangan * Math.PI) / 180;
-  const wx = Math.cos(rad) * 46;
-  const wy = Math.sin(rad) * 46;
+  const wx = Math.cos(rad) * 52;
+  const wy = Math.sin(rad) * 52;
+  // sisi pergelangan: garis outline hanya di tepi, sejajar lengan bawah,
+  // tanpa cincin melintang di sambungan (audit §3: pergelangan menekuk aneh)
+  const px = -Math.sin(rad) * 15;
+  const py = Math.cos(rad) * 15;
   return (
     <svg viewBox="-52 -52 104 104" width={width} height={width} style={{ overflow: "visible", display: "block" }}>
-      {/* pergelangan menuju lengan bawah */}
-      <line x1={wx} y1={wy} x2={0} y2={12} stroke={INK} strokeWidth={40} strokeLinecap="round" />
-      <line x1={wx} y1={wy} x2={0} y2={12} stroke={KULIT} strokeWidth={29} strokeLinecap="round" />
+      {/* pergelangan menyatu lengan bawah: bidang kulit selebar lengan
+          bawah, outline tepi saja meneruskan outline lengan */}
+      <path d={`M${wx + px} ${wy + py} L${px * 0.9} ${14 + py * 0.9} L${-px * 0.9} ${14 - py * 0.9} L${wx - px} ${wy - py} Z`}
+        fill={KULIT} />
+      <path d={`M${wx + px} ${wy + py} L${px * 0.9} ${14 + py * 0.9} M${wx - px} ${wy - py} L${-px * 0.9} ${14 - py * 0.9}`}
+        stroke={INK} strokeWidth={6} strokeLinecap="round" fill="none" />
       {/* telapak di bawah gagang */}
       <ellipse cx={0} cy={17} rx={27} ry={22} fill={KULIT} stroke={INK} strokeWidth={7} />
       {s > 0 && (
         <ellipse cx={13} cy={27} rx={19} ry={13} fill={gelapkan(KULIT, 0.5)} opacity={0.38 * s} />
       )}
-      {/* ibu jari menyilang di depan, di bawah gagang */}
-      <rect x={-34} y={2} width={15} height={38} rx={7.5} fill={KULIT} stroke={INK} strokeWidth={6}
-        transform="rotate(38 -26 20)" />
-      {/* empat jari melingkari gagang: dari atas (y=-20) turun melewati
-          gagang (y=0) sampai ujung jari di bawahnya (y=16) */}
-      {[-21, -7, 7, 21].map((x) => (
-        <g key={x}>
-          <rect x={x - 7} y={-21} width={14} height={38} rx={7} fill={KULIT} stroke={INK} strokeWidth={5.5} />
-          {s > 0 && <rect x={x + 1.5} y={-18} width={4} height={32} rx={2} fill={gelapkan(KULIT, 0.45)} opacity={0.45 * s} />}
-          <path d={`M${x - 5} 6 Q${x} 10 ${x + 5} 6`} stroke={INK} strokeWidth={4} fill="none" strokeLinecap="round" />
+      {/* empat jari melengkung melingkari gagang: pangkal di atas gagang,
+          ujung turun melewati gagang ke bawah, sedikit menyebar */}
+      {[
+        { x: -21, miring: -7 }, { x: -7, miring: -2 },
+        { x: 7, miring: 2 }, { x: 21, miring: 7 },
+      ].map(({ x, miring }) => (
+        <g key={x} transform={`rotate(${miring} ${x} -8)`}>
+          <rect x={x - 7} y={-22} width={14} height={40} rx={7} fill={KULIT} stroke={INK} strokeWidth={5.5} />
+          {s > 0 && <rect x={x + 1.5} y={-19} width={4} height={34} rx={2} fill={gelapkan(KULIT, 0.45)} opacity={0.45 * s} />}
+          <path d={`M${x - 5} 4 Q${x} 8 ${x + 5} 4`} stroke={INK} strokeWidth={4} fill="none" strokeLinecap="round" />
         </g>
       ))}
+      {/* ibu jari menyilang DI DEPAN pangkal jari (mengunci genggaman),
+          bukan menggantung di sisi (audit §3) */}
+      <rect x={-30} y={8} width={46} height={16} rx={8} fill={KULIT} stroke={INK} strokeWidth={6}
+        transform="rotate(-16 -7 16)" />
+      <path d="M8 6 Q12 13 9 20" stroke={INK} strokeWidth={4} fill="none" strokeLinecap="round" opacity={0.65} />
     </svg>
   );
 };
@@ -186,7 +198,15 @@ const Lengan: React.FC<{
   bahu: [number, number]; siku: [number, number]; tangan: [number, number];
   warnaBaju: string; mode?: "terbuka" | "tunjuk" | "genggam" | "tutup"; putarTangan?: number;
   tanpaTangan?: boolean; putarBahu?: number; intensitas?: number;
-}> = ({ bahu, siku, tangan, warnaBaju, mode = "terbuka", putarTangan = 0, tanpaTangan, putarBahu = 0, intensitas = 1 }) => (
+}> = ({ bahu, siku, tangan, warnaBaju, mode = "terbuka", putarTangan = 0, tanpaTangan, putarBahu = 0, intensitas = 1 }) => {
+  // Bila tangan digambar lapisan atas (menggenggam benda), lengan bawah
+  // berhenti 20px sebelum titik tangan: ujung bulat ber-outline tepat di
+  // titik genggam membentuk cincin tekuk pergelangan (audit §3). Stub
+  // pergelangan TanganMenggenggam menjembatani sisa jaraknya menyatu.
+  const ujung: [number, number] = tanpaTangan
+    ? [tangan[0] + (siku[0] - tangan[0]) * 0.24, tangan[1] + (siku[1] - tangan[1]) * 0.24]
+    : tangan;
+  return (
   <g strokeLinecap="round" fill="none" transform={putarBahu ? `rotate(${putarBahu} ${bahu[0]} ${bahu[1]})` : undefined}>
     <path d={`M${bahu[0]} ${bahu[1]} L${siku[0]} ${siku[1]}`} stroke={INK} strokeWidth={52} />
     <path d={`M${bahu[0]} ${bahu[1]} L${siku[0]} ${siku[1]}`} stroke={warnaBaju} strokeWidth={40} />
@@ -199,19 +219,20 @@ const Lengan: React.FC<{
           strokeWidth={7} opacity={0.38 * intensitas} transform="translate(-7 -7)" />
       </>
     )}
-    <path d={`M${siku[0]} ${siku[1]} L${tangan[0]} ${tangan[1]}`} stroke={INK} strokeWidth={40} />
-    <path d={`M${siku[0]} ${siku[1]} L${tangan[0]} ${tangan[1]}`} stroke={KULIT} strokeWidth={29} />
+    <path d={`M${siku[0]} ${siku[1]} L${ujung[0]} ${ujung[1]}`} stroke={INK} strokeWidth={40} />
+    <path d={`M${siku[0]} ${siku[1]} L${ujung[0]} ${ujung[1]}`} stroke={KULIT} strokeWidth={29} />
     {intensitas > 0 && (
       <>
-        <path d={`M${siku[0]} ${siku[1]} L${tangan[0]} ${tangan[1]}`} stroke={gelapkan(KULIT, 0.45)}
+        <path d={`M${siku[0]} ${siku[1]} L${ujung[0]} ${ujung[1]}`} stroke={gelapkan(KULIT, 0.45)}
           strokeWidth={8} opacity={0.36 * intensitas} transform="translate(4.5 4.5)" />
-        <path d={`M${siku[0]} ${siku[1]} L${tangan[0]} ${tangan[1]}`} stroke="#fff3d9"
+        <path d={`M${siku[0]} ${siku[1]} L${ujung[0]} ${ujung[1]}`} stroke="#fff3d9"
           strokeWidth={5} opacity={0.34 * intensitas} transform="translate(-4.5 -4.5)" />
       </>
     )}
     {!tanpaTangan && <Tangan x={tangan[0]} y={tangan[1]} mode={mode} putar={putarTangan} intensitas={intensitas} />}
   </g>
-);
+  );
+};
 
 /**
  * Kaca pembesar sebagai alat: isi di dalam lensa adalah children yang

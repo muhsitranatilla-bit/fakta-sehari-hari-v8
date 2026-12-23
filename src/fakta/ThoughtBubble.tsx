@@ -23,6 +23,19 @@
 //   kosong besar. Mode lama (ikon per <Beat>) tetap kompatibel.
 // - <LatarSceneMini> latar parametrik siap pakai untuk isi BeatScene,
 //   <LabelSceneMini> pill keterangan kecil di dalam adegan.
+//
+// Perbaikan audit shading-bubble 2026-12-23 bagian 2 (karakter di dalam
+// bubble masih presenter: menunjuk tanaman/pompa, tidak menyebabkan
+// kejadian): primitif AKSI scene mini di bawah — <LenganAktorMini>
+// (lengan overlay bahu->tangan yang BENAR memegang alat, menimpa lengan
+// pose tunjuk yang diputar searah), <EmberMenyiram> (ember miring dari
+// titik genggam + titik bibir terhitung), <AliranAirMelengkung> (air
+// melengkung dari bibir ember/corong KE sasaran + tetes berjalan +
+// percikan di sasaran), <PompaTuasMini> (tuas berputar dari pivot,
+// titik gagang terhitung untuk tangan, aliran corong + air mengalir di
+// pipa bawah tanah menuju pompa). Aturan: aktor mini MENYEBABKAN
+// kejadian (menyiram kena tanaman, memompa menggerakkan tuas), label
+// bubble hanya info BARU (jam/akibat), tidak mengulang subtitle.
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
@@ -344,6 +357,307 @@ export const LabelSceneMini: React.FC<{
     {teks}
   </div>
 );
+
+/** Titik [x, y] dalam koordinat kotak bubble (lebar x tinggi ThoughtBubble). */
+export type TitikBubble = [number, number];
+
+const putarTitikBubble = (
+  titik: TitikBubble,
+  pusat: TitikBubble,
+  sudutDerajat: number,
+): TitikBubble => {
+  const rad = (sudutDerajat * Math.PI) / 180;
+  const dx = titik[0] - pusat[0];
+  const dy = titik[1] - pusat[1];
+  return [
+    pusat[0] + dx * Math.cos(rad) - dy * Math.sin(rad),
+    pusat[1] + dx * Math.sin(rad) + dy * Math.cos(rad),
+  ];
+};
+
+/**
+ * Lengan aktor mini yang BENAR memegang alat: lengan baju bahu->siku,
+ * lengan bawah kulit siku->tangan, tangan menggenggam di titik `tangan`
+ * (gagang ember/tuas pompa). Digambar menimpa karakter mini; putar juga
+ * lengan bawaan karakter (SiPenasaran putarLenganKanan) searah supaya
+ * tidak ada lengan ketiga. `tekuk` = geseran siku dari titik tengah
+ * bahu-tangan; perbesar saat tangan dekat badan (lengan terlipat),
+ * kecilkan saat tangan jauh (lengan lurus) — panjang lengan terbaca
+ * tetap walau tangan mengikuti tuas naik-turun.
+ * Render sebagai overlay selebar bubble: beri lebar/tinggi = kotak bubble.
+ */
+export const LenganAktorMini: React.FC<{
+  bahu: TitikBubble;
+  tangan: TitikBubble;
+  tekuk?: TitikBubble;
+  warnaBaju?: string;
+  lebar?: number;
+  tinggi?: number;
+}> = ({ bahu, tangan, tekuk = [0, 30], warnaBaju = "#2e9e5b", lebar = 512, tinggi = 396 }) => {
+  const siku: TitikBubble = [
+    (bahu[0] + tangan[0]) / 2 + tekuk[0],
+    (bahu[1] + tangan[1]) / 2 + tekuk[1],
+  ];
+  return (
+    <svg
+      width={lebar} height={tinggi} viewBox={`0 0 ${lebar} ${tinggi}`}
+      style={{ position: "absolute", inset: 0, overflow: "visible", zIndex: 4, pointerEvents: "none" }}
+    >
+      <path d={`M${bahu[0]} ${bahu[1]} L${siku[0]} ${siku[1]}`} fill="none"
+        stroke={INK} strokeWidth={32} strokeLinecap="round" />
+      <path d={`M${bahu[0]} ${bahu[1]} L${siku[0]} ${siku[1]}`} fill="none"
+        stroke={warnaBaju} strokeWidth={22} strokeLinecap="round" />
+      <path d={`M${siku[0]} ${siku[1]} L${tangan[0]} ${tangan[1]}`} fill="none"
+        stroke={INK} strokeWidth={27} strokeLinecap="round" />
+      <path d={`M${siku[0]} ${siku[1]} L${tangan[0]} ${tangan[1]}`} fill="none"
+        stroke="#f6c48f" strokeWidth={17} strokeLinecap="round" />
+      <circle cx={bahu[0]} cy={bahu[1]} r={15} fill={warnaBaju} />
+      {/* tangan menggenggam gagang/tuas di titik tangan */}
+      <circle cx={tangan[0]} cy={tangan[1]} r={16} fill="#f6c48f" stroke={INK} strokeWidth={6} />
+      <path
+        d={`M${tangan[0] - 11} ${tangan[1] - 6} Q${tangan[0]} ${tangan[1] - 12} ${tangan[0] + 11} ${tangan[1] - 6}
+            M${tangan[0] - 12} ${tangan[1] + 3} Q${tangan[0]} ${tangan[1] - 3} ${tangan[0] + 12} ${tangan[1] + 3}`}
+        fill="none" stroke={INK} strokeWidth={4.5} strokeLinecap="round"
+      />
+    </svg>
+  );
+};
+
+/**
+ * Aliran air melengkung dari `dari` (bibir ember/corong) KE `ke`
+ * (tanaman/bak sasaran): badan aliran + garis cahaya putus berjalan +
+ * tetes yang berjalan sepanjang lengkung + percikan & riak di sasaran.
+ * Inilah bukti visual air BENAR kena sasaran, bukan ikon air di dekatnya.
+ * `kuat` 0-1 mengatur tebal/kepekatan (mis. ikut ayunan tuas pompa).
+ */
+export const AliranAirMelengkung: React.FC<{
+  dari: TitikBubble;
+  ke: TitikBubble;
+  frame: number;
+  kuat?: number;
+  lebarAliran?: number;
+  percik?: boolean;
+  lebar?: number;
+  tinggi?: number;
+}> = ({ dari, ke, frame, kuat = 1, lebarAliran = 13, percik = true, lebar = 512, tinggi = 396 }) => {
+  const kontrol: TitikBubble = [dari[0] + (ke[0] - dari[0]) * 0.62, dari[1] + 4];
+  const titikDi = (t: number): TitikBubble => [
+    (1 - t) * (1 - t) * dari[0] + 2 * (1 - t) * t * kontrol[0] + t * t * ke[0],
+    (1 - t) * (1 - t) * dari[1] + 2 * (1 - t) * t * kontrol[1] + t * t * ke[1],
+  ];
+  const jalur = `M${dari[0]} ${dari[1]} Q${kontrol[0]} ${kontrol[1]} ${ke[0]} ${ke[1]}`;
+  const tebal = lebarAliran * (0.55 + 0.45 * kuat);
+  const riak = ((frame % 24) / 24);
+  return (
+    <svg
+      width={lebar} height={tinggi} viewBox={`0 0 ${lebar} ${tinggi}`}
+      style={{ position: "absolute", inset: 0, overflow: "visible", zIndex: 3, pointerEvents: "none" }}
+    >
+      <path d={jalur} fill="none" stroke={INK} strokeWidth={tebal + 7}
+        strokeLinecap="round" opacity={0.28 + 0.3 * kuat} />
+      <path d={jalur} fill="none" stroke="#2ea3e8" strokeWidth={tebal}
+        strokeLinecap="round" opacity={0.55 + 0.45 * kuat} />
+      <path d={jalur} fill="none" stroke="#a8dcf5" strokeWidth={tebal * 0.42}
+        strokeLinecap="round" strokeDasharray="15 13"
+        strokeDashoffset={-(frame * 3.4) % 28} opacity={0.9} />
+      {/* tetes berjalan sepanjang lengkung dari sumber ke sasaran */}
+      {Array.from({ length: 7 }).map((_, i) => {
+        const t = (frame * 0.038 + i / 7) % 1;
+        const [cx, cy] = titikDi(t);
+        return <circle key={i} cx={cx} cy={cy} r={3.6 + t * 2.6} fill="#54b9e8" opacity={0.95} />;
+      })}
+      {percik && (
+        <>
+          {[0, 1, 2, 3].map((i) => {
+            const f = ((frame + i * 7) % 21) / 21;
+            const arah = (i - 1.5) / 1.5;
+            return (
+              <circle key={i}
+                cx={ke[0] + arah * 30 * f}
+                cy={ke[1] - 4 - Math.sin(f * Math.PI) * 26}
+                r={5.2 - f * 2.4} fill="#2ea3e8" opacity={1 - f * 0.75} />
+            );
+          })}
+          <ellipse cx={ke[0]} cy={ke[1] + 5} rx={10 + riak * 30} ry={3 + riak * 6}
+            fill="none" stroke="#54b9e8" strokeWidth={4} opacity={0.85 - riak * 0.6} />
+        </>
+      )}
+    </svg>
+  );
+};
+
+/** Titik bibir kanan EmberMenyiram (awal aliran air), terhitung dari sudut miring. */
+export const titikBibirEmberMenyiram = (
+  x: number, y: number, ukuran: number, sudut: number,
+): TitikBubble => {
+  const s = ukuran / 110;
+  return putarTitikBubble([x + 50 * s, y + 32 * s], [x, y], sudut);
+};
+
+/**
+ * Ember yang BENAR miring menyiram: berputar dari titik genggam gagang
+ * (x, y = tangan aktor), permukaan air miring ke bibir kanan dan
+ * tumpah di bibir. Pasangkan dengan AliranAirMelengkung dari
+ * titikBibirEmberMenyiram(...) ke tanaman/sasaran, dan LenganAktorMini
+ * dengan tangan di (x, y). Animasikan `sudut` dari frame (mis. 34-47
+ * derajat berayun) supaya siraman hidup, bukan pose beku.
+ */
+export const EmberMenyiram: React.FC<{
+  /** titik genggam gagang (tangan aktor) */
+  x: number;
+  y: number;
+  ukuran?: number;
+  /** derajat miring searah jarum jam (bibir kanan turun) */
+  sudut?: number;
+  warna?: string;
+  lebar?: number;
+  tinggi?: number;
+}> = ({ x, y, ukuran = 104, sudut = 40, warna = "#e4572e", lebar = 512, tinggi = 396 }) => {
+  const s = ukuran / 110;
+  return (
+    <svg
+      width={lebar} height={tinggi} viewBox={`0 0 ${lebar} ${tinggi}`}
+      style={{ position: "absolute", inset: 0, overflow: "visible", zIndex: 3, pointerEvents: "none" }}
+    >
+      <g transform={`translate(${x} ${y}) rotate(${sudut}) scale(${s})`}>
+        <path d="M-40 30 Q0 -28 40 30" fill="none" stroke={INK} strokeWidth={13} strokeLinecap="round" />
+        <path d="M-40 30 Q0 -28 40 30" fill="none" stroke="#8a8f98" strokeWidth={6.5} strokeLinecap="round" />
+        <path d="M-50 30 L50 30 L39 108 Q38 115 30 115 L-30 115 Q-38 115 -39 108 Z"
+          fill={warna} stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+        {/* air di dalam miring ke bibir kanan, siap tumpah */}
+        <path d="M-50 30 L50 30 L45 52 Q6 40 -45 50 Z" fill="#2ea3e8" />
+        <path d="M34 30 L60 40 L47 60 Q39 44 34 30 Z" fill="#54b9e8" />
+        <path d="M-42 74 L42 74" stroke="#ffffff" strokeWidth={7} strokeLinecap="round" opacity={0.5} />
+        <path d="M-34 40 L-28 100" stroke="#ffffff" strokeWidth={6} strokeLinecap="round" opacity={0.35} />
+      </g>
+    </svg>
+  );
+};
+
+/** Titik gagang tuas PompaTuasMini (tempat tangan aktor), terhitung dari sudut tuas. */
+export const titikGagangPompaTuas = (
+  x: number, y: number, ukuran: number, sudutTuas: number,
+): TitikBubble => {
+  const panjang = ukuran * 0.72;
+  const rad = (sudutTuas * Math.PI) / 180;
+  return [x - panjang * Math.cos(rad), y - panjang * Math.sin(rad)];
+};
+
+/**
+ * Pompa tangan yang BENAR digerakkan aktor: tuas panjang berputar dari
+ * pivot (x, y), gagang merah di ujung kiri tempat tangan aktor
+ * (titikGagangPompaTuas), batang penghubung ke piston, corong kanan
+ * menuang aliran ke bak di `bakY`, dan pipa bawah tanah di `pipaY`
+ * dengan air mengalir MENUJU pompa dari dua sisi. Animasikan
+ * `sudutTuas` dari frame (mis. sin +-20 derajat, periode +-24 frame)
+ * dan `aliran` ikut ayunan (deras saat tuas ditekan turun).
+ */
+export const PompaTuasMini: React.FC<{
+  /** pivot tuas di puncak badan pompa */
+  x: number;
+  y: number;
+  /** tinggi badan pompa dari pivot ke alas */
+  ukuran?: number;
+  /** derajat tuas: positif = gagang terangkat */
+  sudutTuas?: number;
+  frame: number;
+  /** kekuatan aliran corong 0-1 */
+  aliran?: number;
+  /** y permukaan air bak penampung di bawah corong */
+  bakY?: number;
+  /** y pipa bawah tanah; kosongkan bila tanpa pipa */
+  pipaY?: number;
+  warna?: string;
+  lebar?: number;
+  tinggi?: number;
+}> = ({
+  x, y, ukuran = 172, sudutTuas = 0, frame, aliran = 1, bakY, pipaY,
+  warna = "#2e9e5b", lebar = 512, tinggi = 396,
+}) => {
+  const s = ukuran / 172;
+  const gagang = titikGagangPompaTuas(x, y, ukuran, sudutTuas);
+  const mulut: TitikBubble = [x + 96 * s, y + 72 * s];
+  const sasaranBak = bakY ?? y + ukuran - 18 * s;
+  const titikPipa = (sisi: "kiri" | "kanan", i: number): number => {
+    if (sisi === "kiri") {
+      const rentang = Math.max(30, x - 42);
+      return 20 + ((i * 43 + frame * 2.8) % rentang);
+    }
+    const rentang = Math.max(30, lebar - 20 - (x + 42));
+    return lebar - 20 - ((i * 43 + frame * 2.8) % rentang);
+  };
+  return (
+    <svg
+      width={lebar} height={tinggi} viewBox={`0 0 ${lebar} ${tinggi}`}
+      style={{ position: "absolute", inset: 0, overflow: "visible", zIndex: 3, pointerEvents: "none" }}
+    >
+      {/* pipa bawah tanah: air mengalir menuju pompa dari dua sisi */}
+      {pipaY !== undefined && (
+        <>
+          <rect x={x - 13 * s} y={y + ukuran - 6 * s} width={26 * s}
+            height={pipaY - (y + ukuran) + 16 * s} fill="#6e8ca3" stroke={INK} strokeWidth={5} />
+          <path d={`M14 ${pipaY} L${lebar - 14} ${pipaY}`} fill="none" stroke={INK}
+            strokeWidth={30} strokeLinecap="round" />
+          <path d={`M14 ${pipaY} L${lebar - 14} ${pipaY}`} fill="none" stroke="#9db8c9"
+            strokeWidth={20} strokeLinecap="round" />
+          <path d={`M14 ${pipaY} L${lebar - 14} ${pipaY}`} fill="none" stroke="#2ea3e8"
+            strokeWidth={8} strokeLinecap="round" strokeDasharray="4 18"
+            strokeDashoffset={-(frame * 2.8) % 22} opacity={0.85} />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <circle key={`k${i}`} cx={titikPipa("kiri", i)} cy={pipaY} r={6} fill="#54b9e8" />
+          ))}
+          {[0, 1, 2, 3, 4].map((i) => (
+            <circle key={`r${i}`} cx={titikPipa("kanan", i)} cy={pipaY} r={6} fill="#54b9e8" />
+          ))}
+        </>
+      )}
+      {/* badan pompa + alas */}
+      <rect x={x - 31 * s} y={y - 6 * s} width={62 * s} height={ukuran} rx={13 * s}
+        fill={warna} stroke={INK} strokeWidth={7} />
+      <path d={`M${x - 17 * s} ${y + 22 * s} L${x - 17 * s} ${y + ukuran - 24 * s}`}
+        stroke="#ffffff" strokeWidth={8 * s} strokeLinecap="round" opacity={0.4} />
+      <rect x={x - 46 * s} y={y + ukuran - 14 * s} width={92 * s} height={20 * s} rx={8 * s}
+        fill="#6e8ca3" stroke={INK} strokeWidth={6} />
+      {/* corong keluar ke bak */}
+      <path d={`M${x + 24 * s} ${y + 40 * s} Q${x + 88 * s} ${y + 34 * s} ${mulut[0]} ${mulut[1] - 8 * s}`}
+        fill="none" stroke={INK} strokeWidth={24 * s} strokeLinecap="round" />
+      <path d={`M${x + 24 * s} ${y + 40 * s} Q${x + 88 * s} ${y + 34 * s} ${mulut[0]} ${mulut[1] - 8 * s}`}
+        fill="none" stroke={warna} strokeWidth={15 * s} strokeLinecap="round" />
+      <path d={`M${mulut[0] - 17 * s} ${mulut[1] - 10 * s} L${mulut[0] + 17 * s} ${mulut[1] - 10 * s}
+               L${mulut[0] + 11 * s} ${mulut[1] + 8 * s} L${mulut[0] - 11 * s} ${mulut[1] + 8 * s} Z`}
+        fill="#257a46" stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+      {/* aliran corong ke bak, deras mengikuti ayunan tuas */}
+      <path d={`M${mulut[0]} ${mulut[1] + 6 * s} L${mulut[0]} ${sasaranBak}`}
+        fill="none" stroke={INK} strokeWidth={(15 * aliran + 6) * s}
+        strokeLinecap="round" opacity={0.25 + 0.25 * aliran} />
+      <path d={`M${mulut[0]} ${mulut[1] + 6 * s} L${mulut[0]} ${sasaranBak}`}
+        fill="none" stroke="#2ea3e8" strokeWidth={(11 * aliran + 3) * s}
+        strokeLinecap="round" strokeDasharray="16 11"
+        strokeDashoffset={-(frame * 3.6) % 27} opacity={0.55 + 0.45 * aliran} />
+      {[0, 1, 2].map((i) => {
+        const f = ((frame + i * 8) % 22) / 22;
+        return (
+          <circle key={i} cx={mulut[0] + (i - 1) * 26 * f} cy={sasaranBak - 4 - Math.sin(f * Math.PI) * 20}
+            r={5 - f * 2} fill="#2ea3e8" opacity={(1 - f * 0.7) * (0.4 + 0.6 * aliran)} />
+        );
+      })}
+      {/* tuas + batang penghubung piston + gagang merah tempat tangan */}
+      <path d={`M${(x + gagang[0]) / 2} ${(y + gagang[1]) / 2} L${x - 8 * s} ${y + 34 * s}`}
+        fill="none" stroke={INK} strokeWidth={11} strokeLinecap="round" />
+      <path d={`M${(x + gagang[0]) / 2} ${(y + gagang[1]) / 2} L${x - 8 * s} ${y + 34 * s}`}
+        fill="none" stroke="#8a8f98" strokeWidth={5.5} strokeLinecap="round" />
+      <path d={`M${x} ${y} L${gagang[0]} ${gagang[1]}`} fill="none" stroke={INK}
+        strokeWidth={21} strokeLinecap="round" />
+      <path d={`M${x} ${y} L${gagang[0]} ${gagang[1]}`} fill="none" stroke={warna}
+        strokeWidth={12} strokeLinecap="round" />
+      <g transform={`translate(${gagang[0]} ${gagang[1]}) rotate(${-sudutTuas})`}>
+        <rect x={-27} y={-11} width={54} height={22} rx={11} fill="#e4572e" stroke={INK} strokeWidth={6} />
+      </g>
+      <circle cx={x} cy={y} r={17 * s} fill={warna} stroke={INK} strokeWidth={7} />
+      <circle cx={x} cy={y} r={6 * s} fill="#33415e" />
+    </svg>
+  );
+};
 
 /**
  * Gelembung pikiran: awan putih satu outline tebal + ekor lingkaran

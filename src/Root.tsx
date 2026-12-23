@@ -15,7 +15,7 @@ import { UjiPerbaikanA, UjiPerbaikanBubble } from "./fakta/UjiPerbaikanA";
 import { UjiLatarDapur, UjiLatarTeras, UjiLatarWarung, UjiIkonBaru } from "./fakta/latar/UjiLatar";
 import { UjiGestureSisa, UjiLatarSi } from "./fakta/UjiPerbaikanV2";
 import { UjiShadingSi, UjiShadingIkon, UjiShadingLatar } from "./fakta/UjiShading";
-import { UjiBubbleSceneMini, UjiTimingPose } from "./fakta/UjiPerbaikanB";
+import { UjiBubbleSceneMini, UjiTimingPose, BubbleTestScene } from "./fakta/UjiPerbaikanB";
 
 // Welcome to the Remotion Three Starter Kit!
 // Two compositions have been created, showing how to use
@@ -155,6 +155,8 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="UjiShadingLatar" component={UjiShadingLatar} fps={30} durationInFrames={30} width={1440} height={1280} />
       <Composition id="UjiBubbleSceneMini" component={UjiBubbleSceneMini} fps={30} durationInFrames={150} width={720} height={1280} />
       <Composition id="UjiTimingPose" component={UjiTimingPose} fps={30} durationInFrames={210} width={720} height={1280} />
+      {/* Uji clip-path bubble scene mini di GitHub Actions skala 0,75 (90 frame) */}
+      <Composition id="BubbleTestShort" component={BubbleTestScene} fps={30} durationInFrames={90} width={720} height={1280} />
     </>
   );
 };

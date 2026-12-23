@@ -26,6 +26,7 @@ import {
   LapisanCahayaFrame,
   PenyediaShading,
   ShadingBentuk,
+  TeksturBidang,
   useIntensitasShading,
   type ShadingProp,
 } from "../shading";
@@ -145,8 +146,10 @@ const LantaiUbin: React.FC<{ y0: number; warnaA: string; warnaB: string; kolom?:
         ))}
       </g>
       <rect x={0} y={y0 - 4} width={720} height={8} fill={INK} opacity={0.25} />
+      <TeksturBidang d={`M0 ${y0} L720 ${y0} L720 1280 L0 1280 Z`}
+        kotak={{ x: 0, y: y0, w: 720, h: 1280 - y0 }} tekstur="bintik" kekuatan={0.45} />
       {/* shading lantai: sisi kanan-bawah menjauhi cahaya kiri-atas */}
-      <BidangBayang d={`M330 ${y0} L720 ${y0} L720 1280 L120 1280 Z`} opacity={0.1} blur={36} />
+      <BidangBayang varian="tegas" d={`M330 ${y0} L720 ${y0} L720 1280 L120 1280 Z`} opacity={0.1} blur={36} />
     </g>
   );
 };
@@ -172,8 +175,10 @@ const DindingUbin: React.FC<{ x: number; y: number; w: number; h: number; warnaA
         <line key={`v${c}`} x1={x + c * ukuran} y1={y} x2={x + c * ukuran} y2={y + h} />
       ))}
     </g>
-    <BidangBayang d={`M${x + w * 0.55} ${y} L${x + w} ${y} L${x + w} ${y + h} L${x + w * 0.3} ${y + h} Z`}
+    <BidangBayang varian="tegas" d={`M${x + w * 0.55} ${y} L${x + w} ${y} L${x + w} ${y + h} L${x + w * 0.3} ${y + h} Z`}
       opacity={0.09} blur={22} />
+    <TeksturBidang d={`M${x} ${y} L${x + w} ${y} L${x + w} ${y + h} L${x} ${y + h} Z`}
+      kotak={{ x, y, w, h }} tekstur="garis" kekuatan={0.5} />
   </g>
 );
 
@@ -236,7 +241,7 @@ const Jendela: React.FC<{ x: number; y: number; w: number; h: number; waktu: Wak
       );
     })}
     <rect x={x - 20} y={y + h + 10} width={w + 40} height={16} rx={6} fill={KAYU_TUA} {...g(5)} />
-    <BidangBayang d={`M${x - 14} ${y + h + 28} L${x + w + 26} ${y + h + 28} L${x + w + 34} ${y + h + 52} L${x - 6} ${y + h + 52} Z`}
+    <BidangBayang varian="tegas" d={`M${x - 14} ${y + h + 28} L${x + w + 26} ${y + h + 28} L${x + w + 34} ${y + h + 52} L${x - 6} ${y + h + 52} Z`}
       opacity={0.16} blur={7} />
   </g>
 );
@@ -267,9 +272,9 @@ const PotTanaman: React.FC<{ x: number; y: number; skala?: number; warnaPot?: st
       <ellipse key={dx} cx={dx} cy={-44 - (i % 2) * 16} rx={17} ry={34} fill={i % 2 ? "#57c256" : warnaDaun}
         {...g(4.5)} transform={`rotate(${dx * 0.7} ${dx} -10)`} />
     ))}
-    <BayanganTanah cx={0} cy={62} rx={36} ry={7} />
+    <BayanganTanah varian="tegas" cx={0} cy={62} rx={36} ry={7} />
     <path d="M-34 0 L34 0 L27 52 Q26 60 17 60 L-17 60 Q-26 60 -27 52 Z" fill={warnaPot} {...g(5)} />
-    <ShadingBentuk d="M-34 0 L34 0 L27 52 Q26 60 17 60 L-17 60 Q-26 60 -27 52 Z"
+    <ShadingBentuk varian="tegas" d="M-34 0 L34 0 L27 52 Q26 60 17 60 L-17 60 Q-26 60 -27 52 Z"
       kotak={{ x: -34, y: 0, w: 68, h: 60 }} grain={false} />
     <rect x={-38} y={-12} width={76} height={16} rx={6} fill={warnaPot} {...g(5)} />
     <path d="M-30 22 L30 22" stroke="#ffffff" strokeWidth={6} opacity={0.4} strokeLinecap="round" />
@@ -279,13 +284,13 @@ const PotTanaman: React.FC<{ x: number; y: number; skala?: number; warnaPot?: st
 /** Cangkir kopi di atas tatakan; uap overlay dipasang pemanggil. */
 const CangkirKopi: React.FC<{ x: number; y: number; skala?: number }> = ({ x, y, skala = 1 }) => (
   <g transform={`translate(${x} ${y}) scale(${skala})`}>
-    <BayanganTanah cx={2} cy={40} rx={42} ry={8} opacity={0.26} />
+    <BayanganTanah varian="tegas" cx={2} cy={40} rx={42} ry={8} opacity={0.26} />
     <ellipse cx={0} cy={34} rx={40} ry={10} fill="#ffffff" {...g(4.5)} />
     <path d="M24 -16 Q48 -14 46 4 Q44 20 24 20" fill="none" stroke={INK} strokeWidth={13} strokeLinecap="round" />
     <path d="M24 -16 Q48 -14 46 4 Q44 20 24 20" fill="none" stroke="#dfe9ee" strokeWidth={6} strokeLinecap="round" />
     <path d="M-30 -24 L30 -24 L26 24 Q25 32 16 32 L-16 32 Q-25 32 -26 24 Z" fill="#ffffff" {...g(5)} />
-    <ShadingBentuk d="M-30 -24 L30 -24 L26 24 Q25 32 16 32 L-16 32 Q-25 32 -26 24 Z"
-      kotak={{ x: -30, y: -24, w: 60, h: 56 }} jangkauan={0.42} grain={false} />
+    <ShadingBentuk varian="tegas" d="M-30 -24 L30 -24 L26 24 Q25 32 16 32 L-16 32 Q-25 32 -26 24 Z"
+      kotak={{ x: -30, y: -24, w: 60, h: 56 }} jangkauan={0.42} tekstur="garis" kekuatanTekstur={0.8} />
     <ellipse cx={0} cy={-24} rx={30} ry={9} fill="#4a2c17" {...g(4.5)} />
     <ellipse cx={-6} cy={-25} rx={13} ry={4} fill="#8a5a33" />
     <path d="M-30 2 L28 2" stroke="#e4572e" strokeWidth={7} />
@@ -297,10 +302,10 @@ const KursiPlastik: React.FC<{ x: number; y: number; warna?: string; skala?: num
   x, y, warna = "#1d6fd1", skala = 1,
 }) => (
   <g transform={`translate(${x} ${y}) scale(${skala})`}>
-    <BayanganTanah cx={4} cy={100} rx={64} ry={11} opacity={0.28} />
+    <BayanganTanah varian="tegas" cx={4} cy={100} rx={64} ry={11} opacity={0.28} />
     <path d="M-52 -118 Q0 -134 52 -118 L46 -34 L-46 -34 Z" fill={warna} {...g(6)} />
-    <ShadingBentuk d="M-52 -118 Q0 -134 52 -118 L46 -34 L-46 -34 Z"
-      kotak={{ x: -52, y: -134, w: 104, h: 100 }} jangkauan={0.45} grain={false} />
+    <ShadingBentuk varian="tegas" d="M-52 -118 Q0 -134 52 -118 L46 -34 L-46 -34 Z"
+      kotak={{ x: -52, y: -134, w: 104, h: 100 }} jangkauan={0.45} tekstur="alur" />
     {[-30, -10, 10, 30].map((dx) => (
       <path key={dx} d={`M${dx} -112 L${dx * 0.88} -44`} stroke={INK} strokeWidth={7} strokeLinecap="round" opacity={0.45} />
     ))}
@@ -315,10 +320,10 @@ const KucingTidur: React.FC<{ x: number; y: number; warna?: string; skala?: numb
   x, y, warna = "#f2a65a", skala = 1,
 }) => (
   <g transform={`translate(${x} ${y}) scale(${skala})`}>
-    <BayanganTanah cx={2} cy={38} rx={66} ry={11} opacity={0.28} />
+    <BayanganTanah varian="tegas" cx={2} cy={38} rx={66} ry={11} opacity={0.28} />
     <ellipse cx={0} cy={10} rx={62} ry={30} fill={warna} {...g(5)} />
-    <ShadingBentuk d="M-62 10 A62 30 0 1 0 62 10 A62 30 0 1 0 -62 10 Z"
-      kotak={{ x: -62, y: -20, w: 124, h: 60 }} jangkauan={0.45} grain={false} />
+    <ShadingBentuk varian="tegas" d="M-62 10 A62 30 0 1 0 62 10 A62 30 0 1 0 -62 10 Z"
+      kotak={{ x: -62, y: -20, w: 124, h: 60 }} jangkauan={0.45} tekstur="serat" kekuatanTekstur={0.8} />
     <path d="M-52 22 Q-78 6 -62 -18" fill="none" stroke={INK} strokeWidth={17} strokeLinecap="round" />
     <path d="M-52 22 Q-78 6 -62 -18" fill="none" stroke={warna} strokeWidth={10} strokeLinecap="round" />
     <circle cx={38} cy={-2} r={27} fill={warna} {...g(5)} />
@@ -352,8 +357,8 @@ const Toples: React.FC<{ x: number; y: number; w?: number; h?: number; warnaIsi:
 }) => (
   <g>
     <rect x={x - w / 2} y={y - h} width={w} height={h} rx={9} fill="#eaf4f9" {...g(4.5)} />
-    <ShadingBentuk d={`M${x - w / 2} ${y - h + 9} Q${x - w / 2} ${y - h} ${x - w / 2 + 9} ${y - h} L${x + w / 2 - 9} ${y - h} Q${x + w / 2} ${y - h} ${x + w / 2} ${y - h + 9} L${x + w / 2} ${y - 9} Q${x + w / 2} ${y} ${x + w / 2 - 9} ${y} L${x - w / 2 + 9} ${y} Q${x - w / 2} ${y} ${x - w / 2} ${y - 9} Z`}
-      kotak={{ x: x - w / 2, y: y - h, w, h }} jangkauan={0.45} grain={false} />
+    <ShadingBentuk varian="tegas" d={`M${x - w / 2} ${y - h + 9} Q${x - w / 2} ${y - h} ${x - w / 2 + 9} ${y - h} L${x + w / 2 - 9} ${y - h} Q${x + w / 2} ${y - h} ${x + w / 2} ${y - h + 9} L${x + w / 2} ${y - 9} Q${x + w / 2} ${y} ${x + w / 2 - 9} ${y} L${x - w / 2 + 9} ${y} Q${x - w / 2} ${y} ${x - w / 2} ${y - 9} Z`}
+      kotak={{ x: x - w / 2, y: y - h, w, h }} jangkauan={0.45} tekstur="garis" kekuatanTekstur={0.8} />
     <rect x={x - w / 2 + 5} y={y - h + 16} width={w - 10} height={h - 21} rx={6} fill={warnaIsi} />
     <rect x={x - w / 2 - 3} y={y - h - 13} width={w + 6} height={16} rx={6} fill={warnaTutup} {...g(4.5)} />
     <rect x={x - w / 4} y={y - h * 0.62} width={w / 2} height={h * 0.3} rx={4} fill="#ffffff" {...g(3.5)} />
@@ -382,9 +387,12 @@ export const LatarDapur: React.FC<LatarProps> = ({
           <circle key={`${r}-${c}`} cx={30 + c * 62 + (r % 2) * 31} cy={104 + r * 62} r={4} fill="#e8cf9e" />
         )),
       )}
+      <ShadingBentuk varian="tegas" d="M0 0 L720 0 L720 900 L0 900 Z"
+        kotak={{ x: 0, y: 0, w: 720, h: 900 }} tekstur="bintik" kekuatanTekstur={0.55}
+        jangkauan={0.3} kekuatanBayang={0.65} />
       <rect x={0} y={0} width={720} height={64} fill="#e6d3ac" />
       <rect x={0} y={60} width={720} height={9} fill={INK} opacity={0.22} />
-      <BidangBayang d="M520 64 L720 64 L720 900 L600 900 Z" opacity={0.07} blur={40} />
+      <BidangBayang varian="tegas" d="M520 64 L720 64 L720 900 L600 900 Z" opacity={0.07} blur={40} />
       {/* backsplash ubin di belakang meja dapur */}
       <DindingUbin x={0} y={556} w={720} h={156} warnaA="#bfe6dd" warnaB="#7fc9b8" ukuran={39} />
       <rect x={0} y={550} width={720} height={10} fill={KAYU_TUA} {...g(4)} />
@@ -473,7 +481,7 @@ export const LatarDapur: React.FC<LatarProps> = ({
       </g>
 
       {/* rak bumbu + rak piring */}
-      <BidangBayang d="M296 482 L568 482 L576 512 L304 512 Z" opacity={0.15} blur={7} />
+      <BidangBayang varian="tegas" d="M296 482 L568 482 L576 512 L304 512 Z" opacity={0.15} blur={7} />
       <rect x={292} y={464} width={272} height={15} rx={5} fill={KAYU} {...g(5)} />
       <path d="M312 479 L312 506 L340 479 M524 479 L524 506 L552 479" fill="none" stroke={INK} strokeWidth={8} strokeLinecap="round" />
       <Toples x={326} y={464} warnaIsi="#e4572e" />
@@ -486,7 +494,7 @@ export const LatarDapur: React.FC<LatarProps> = ({
             fill={["#f28ba0", "#a8dcf5", "#f6d743"][i]} {...g(4)} />
         ))}
       </g>
-      <BidangBayang d="M296 584 L568 584 L576 612 L304 612 Z" opacity={0.15} blur={7} />
+      <BidangBayang varian="tegas" d="M296 584 L568 584 L576 612 L304 612 Z" opacity={0.15} blur={7} />
       <rect x={292} y={566} width={272} height={15} rx={5} fill={KAYU} {...g(5)} />
       {[318, 352, 386, 420, 454].map((x, i) => (
         <g key={x}>
@@ -503,11 +511,11 @@ export const LatarDapur: React.FC<LatarProps> = ({
 
       {/* kulkas kanan bermagnet + catatan + keranjang di atas */}
       <g>
-        <BayanganTanah cx={648} cy={904} rx={72} ry={12} opacity={0.3} />
+        <BayanganTanah varian="tegas" cx={648} cy={904} rx={72} ry={12} opacity={0.3} />
         <rect x={584} y={252} width={124} height={648} rx={16} fill="#b9cdd9" {...g(6)} />
-        <ShadingBentuk d="M584 268 Q584 252 600 252 L692 252 Q708 252 708 268 L708 884 Q708 900 692 900 L600 900 Q584 900 584 884 Z"
-          kotak={{ x: 584, y: 252, w: 124, h: 648 }} jangkauan={0.4} />
         <rect x={584} y={252} width={124} height={648} rx={16} fill="#ffffff" opacity={0.18} />
+        <ShadingBentuk varian="tegas" d="M584 268 Q584 252 600 252 L692 252 Q708 252 708 268 L708 884 Q708 900 692 900 L600 900 Q584 900 584 884 Z"
+          kotak={{ x: 584, y: 252, w: 124, h: 648 }} jangkauan={0.4} tekstur="garis" kekuatanTekstur={0.7} />
         <line x1={584} y1={452} x2={708} y2={452} stroke={INK} strokeWidth={6} />
         <rect x={690} y={380} width={11} height={56} rx={5.5} fill="#6e8ca3" {...g(4)} />
         <rect x={690} y={474} width={11} height={72} rx={5.5} fill="#6e8ca3" {...g(4)} />
@@ -529,7 +537,9 @@ export const LatarDapur: React.FC<LatarProps> = ({
       <rect x={0} y={700} width={720} height={30} fill="#a9713f" {...g(6)} />
       <rect x={0} y={700} width={720} height={10} fill="#c98a4b" />
       <rect x={0} y={730} width={584} height={170} fill="#3f7d74" {...g(6)} />
-      <BidangBayang d="M380 730 L584 730 L584 900 L470 900 Z" opacity={0.12} blur={26} />
+      <ShadingBentuk varian="tegas" d="M0 730 L584 730 L584 900 L0 900 Z"
+        kotak={{ x: 0, y: 730, w: 584, h: 170 }} tekstur="serat" kekuatanTekstur={0.6} jangkauan={0.4} />
+      <BidangBayang varian="tegas" d="M380 730 L584 730 L584 900 L470 900 Z" opacity={0.12} blur={26} />
       {[24, 150, 470].map((x) => (
         <g key={x}>
           <rect x={x} y={748} width={106} height={134} rx={8} fill="#4a9184" {...g(5)} />
@@ -553,6 +563,8 @@ export const LatarDapur: React.FC<LatarProps> = ({
         <ellipse cx={62} cy={566} rx={24} ry={8} fill="#2ea3e8" {...g(4)} />
         <path d="M42 600 L82 600 M42 630 L82 630" stroke="#ffffff" strokeWidth={7} opacity={0.55} strokeLinecap="round" />
         <rect x={22} y={664} width={80} height={236} rx={12} fill="#eef3f6" {...g(6)} />
+        <ShadingBentuk varian="tegas" d="M22 676 Q22 664 34 664 L90 664 Q102 664 102 676 L102 888 Q102 900 90 900 L34 900 Q22 900 22 888 Z"
+          kotak={{ x: 22, y: 664, w: 80, h: 236 }} tekstur="garis" kekuatanTekstur={0.7} jangkauan={0.42} />
         <rect x={34} y={692} width={56} height={64} rx={8} fill="#33415e" {...g(4.5)} />
         <circle cx={50} cy={714} r={9} fill="#e23b4e" {...g(3.5)} />
         <circle cx={74} cy={714} r={9} fill="#2ea3e8" {...g(3.5)} />
@@ -562,6 +574,8 @@ export const LatarDapur: React.FC<LatarProps> = ({
       {/* rice cooker + toples + talenan di meja */}
       <g>
         <path d="M140 700 L140 652 Q140 622 182 622 Q224 622 224 652 L224 700 Z" fill="#f3e2c7" {...g(5.5)} />
+        <ShadingBentuk varian="tegas" d="M140 700 L140 652 Q140 622 182 622 Q224 622 224 652 L224 700 Z"
+          kotak={{ x: 140, y: 622, w: 84, h: 78 }} kekuatanTekstur={0.6} jangkauan={0.45} />
         <path d="M140 648 Q182 632 224 648" fill="none" stroke={INK} strokeWidth={5} />
         <rect x={164} y={664} width={36} height={22} rx={6} fill="#e4572e" {...g(4)} />
         <circle cx={182} cy={618} r={9} fill="#33415e" {...g(4)} />
@@ -580,6 +594,8 @@ export const LatarDapur: React.FC<LatarProps> = ({
         <path d="M352 672 Q362 656 372 672 M434 672 Q442 660 450 672" fill="none" stroke="#54b9e8" strokeWidth={6} strokeLinecap="round" />
         <path d="M322 664 L322 606 Q322 594 336 594 L388 594 Q402 594 402 606 L402 664 Q402 672 392 672 L332 672 Q322 672 322 664 Z"
           fill="#c9d1d8" {...g(5.5)} />
+        <ShadingBentuk varian="tegas" d="M322 664 L322 606 Q322 594 336 594 L388 594 Q402 594 402 606 L402 664 Q402 672 392 672 L332 672 Q322 672 322 664 Z"
+          kotak={{ x: 322, y: 594, w: 80, h: 78 }} tekstur="garis" kekuatanTekstur={0.8} jangkauan={0.45} />
         <path d="M322 626 L402 626" stroke="#8a8f98" strokeWidth={7} />
         <ellipse cx={362} cy={594} rx={42} ry={11} fill="#9db8c9" {...g(5)} />
         <circle cx={362} cy={582} r={9} fill="#33415e" {...g(4)} />
@@ -624,6 +640,9 @@ export const LatarDapur: React.FC<LatarProps> = ({
       {[-150, -75, 0, 75, 150].map((dx) => (
         <path key={dx} d={`M${376 + dx} 1036 L${376 + dx + 22} 1064 L${376 + dx} 1092 L${376 + dx - 22} 1064 Z`} fill="#c73e2e" opacity={0.65} />
       ))}
+      <ShadingBentuk varian="tegas" d="M124 1064 A252 92 0 1 0 628 1064 A252 92 0 1 0 124 1064 Z"
+        kotak={{ x: 124, y: 972, w: 504, h: 184 }} tekstur="anyaman" kekuatanTekstur={0.55}
+        jangkauan={0.35} kekuatanBayang={0.6} />
       <g>
         <ellipse cx={86} cy={946} rx={118} ry={30} fill={KAYU} {...g(6)} />
         <ellipse cx={86} cy={938} rx={118} ry={30} fill="#a9713f" {...g(5)} />
@@ -640,6 +659,8 @@ export const LatarDapur: React.FC<LatarProps> = ({
       <Sapu x={128} y={640} miring={-9} panjang={196} />
       <g>
         <path d="M622 902 L686 902 L678 982 Q677 992 666 992 L642 992 Q631 992 630 982 Z" fill="#2e9e5b" {...g(5.5)} />
+        <ShadingBentuk varian="tegas" d="M622 902 L686 902 L678 982 Q677 992 666 992 L642 992 Q631 992 630 982 Z"
+          kotak={{ x: 622, y: 902, w: 64, h: 90 }} tekstur="alur" jangkauan={0.45} />
         <rect x={616} y={888} width={76} height={18} rx={8} fill="#257a46" {...g(5)} />
         <path d="M640 928 L642 966 M664 928 L662 966" stroke={INK} strokeWidth={5} opacity={0.35} strokeLinecap="round" />
       </g>
@@ -684,6 +705,8 @@ const Genteng: React.FC<{ x: number; y: number; w: number; h: number; warna?: st
         <line key={c} x1={x + (c * w) / kolom} y1={y} x2={x + (c * w) / kolom} y2={y + h}
           stroke={INK} strokeWidth={3} opacity={0.22} />
       ))}
+      <BidangBayang varian="tegas" d={`M${x + w * 0.55} ${y} L${x + w} ${y} L${x + w} ${y + h} L${x + w * 0.35} ${y + h} Z`}
+        opacity={0.16} blur={18} />
     </g>
   );
 };
@@ -734,6 +757,10 @@ export const LatarTeras: React.FC<LatarProps> = ({
       <circle cx={66} cy={262} r={104} fill={waktu === "malam" ? "#1f4030" : "#2e9e5b"} {...g(6)} />
       <circle cx={160} cy={316} r={78} fill={waktu === "malam" ? "#26503c" : "#3d9e57"} {...g(6)} />
       <circle cx={6} cy={348} r={66} fill={waktu === "malam" ? "#26503c" : "#57c256"} {...g(6)} />
+      <ShadingBentuk varian="tegas" d="M-38 262 A104 104 0 1 0 170 262 A104 104 0 1 0 -38 262 Z"
+        kotak={{ x: -38, y: 158, w: 208, h: 208 }} tekstur="sisik" kekuatanTekstur={0.8} jangkauan={0.45} />
+      <ShadingBentuk varian="tegas" d="M82 316 A78 78 0 1 0 238 316 A78 78 0 1 0 82 316 Z"
+        kotak={{ x: 82, y: 238, w: 156, h: 156 }} tekstur="sisik" kekuatanTekstur={0.8} jangkauan={0.45} />
       {[[40, 220], [104, 268], [168, 300], [70, 330], [140, 210]].map(([cx, cy]) => (
         <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={11} fill="#f28c28" {...g(4)} />
       ))}
@@ -746,6 +773,12 @@ export const LatarTeras: React.FC<LatarProps> = ({
         <path d="M252 414 L300 414 L298 492 L254 492 Z" fill="#f28ba0" {...g(5)} />
         <path d="M254 444 L299 444 M255 468 L298 468" stroke="#ffffff" strokeWidth={7} />
         <path d="M318 410 L356 404 L360 462 L322 468 Z" fill="#f6d743" {...g(5)} />
+        <ShadingBentuk varian="tegas" d="M186 404 L232 412 L228 478 L190 472 Z"
+          kotak={{ x: 186, y: 404, w: 46, h: 74 }} tekstur="alur" kekuatanTekstur={0.6} jangkauan={0.45} />
+        <ShadingBentuk varian="tegas" d="M252 414 L300 414 L298 492 L254 492 Z"
+          kotak={{ x: 252, y: 414, w: 48, h: 78 }} tekstur="alur" kekuatanTekstur={0.6} jangkauan={0.45} />
+        <ShadingBentuk varian="tegas" d="M318 410 L356 404 L360 462 L322 468 Z"
+          kotak={{ x: 318, y: 404, w: 42, h: 64 }} tekstur="alur" kekuatanTekstur={0.6} jangkauan={0.45} />
         {[196, 222, 262, 290, 328, 348].map((x) => (
           <rect key={x} x={x} y={398 + (x % 3) * 3} width={8} height={16} rx={3} fill="#e4572e" {...g(3)} />
         ))}
@@ -756,6 +789,9 @@ export const LatarTeras: React.FC<LatarProps> = ({
       {Array.from({ length: 8 }, (_, r) => (
         <line key={r} x1={392} y1={280 + r * 84} x2={720} y2={280 + r * 84} stroke={INK} strokeWidth={3} opacity={0.14} />
       ))}
+      <ShadingBentuk varian="tegas" d="M392 196 L720 196 L720 888 L392 888 Z"
+        kotak={{ x: 392, y: 196, w: 328, h: 692 }} tekstur="bata" kekuatanTekstur={0.55}
+        jangkauan={0.35} kekuatanBayang={0.7} />
       <path d="M356 216 L720 216 L720 96 L470 96 Q400 96 356 216 Z" fill="#a8432a" {...g(6)} />
       <clipPath id="atap-teras">
         <path d="M356 216 L720 216 L720 96 L470 96 Q400 96 356 216 Z" />
@@ -766,8 +802,8 @@ export const LatarTeras: React.FC<LatarProps> = ({
       <rect x={348} y={210} width={372} height={20} rx={9} fill="#6e8ca3" {...g(5)} />
       <path d="M700 230 L700 700 Q700 724 676 724" fill="none" stroke="#6e8ca3" strokeWidth={15} />
       <path d="M700 230 L700 700 Q700 724 676 724" fill="none" stroke={INK} strokeWidth={15} opacity={0.25} />
-      <BidangBayang d="M392 230 L720 230 L720 330 L392 300 Z" opacity={0.14} blur={16} />
-      <BidangBayang d="M620 230 L720 230 L720 888 L660 888 Z" opacity={0.09} blur={30} />
+      <BidangBayang varian="tegas" d="M392 230 L720 230 L720 330 L392 300 Z" opacity={0.14} blur={16} />
+      <BidangBayang varian="tegas" d="M620 230 L720 230 L720 888 L660 888 Z" opacity={0.09} blur={30} />
       <rect x={372} y={230} width={34} height={658} fill="#e8cf9e" {...g(6)} />
       <rect x={364} y={230} width={50} height={26} rx={7} fill={KAYU} {...g(5)} />
       <rect x={364} y={852} width={50} height={36} rx={7} fill={KAYU} {...g(5)} />
@@ -785,6 +821,9 @@ export const LatarTeras: React.FC<LatarProps> = ({
       {/* pintu + plat nomor + keset + sandal */}
       <g>
         <rect x={556} y={356} width={128} height={532} rx={10} fill={KAYU} {...g(6.5)} />
+        <ShadingBentuk varian="tegas" d="M556 366 Q556 356 566 356 L674 356 Q684 356 684 366 L684 878 Q684 888 674 888 L566 888 Q556 888 556 878 Z"
+          kotak={{ x: 556, y: 356, w: 128, h: 532 }} tekstur="serat" teksturSudut={90}
+          kekuatanTekstur={0.8} jangkauan={0.42} />
         <rect x={574} y={382} width={92} height={150} rx={8} fill="#a9713f" {...g(5)} />
         <rect x={574} y={560} width={92} height={150} rx={8} fill="#a9713f" {...g(5)} />
         <rect x={574} y={736} width={92} height={122} rx={8} fill="#a9713f" {...g(5)} />
@@ -816,6 +855,8 @@ export const LatarTeras: React.FC<LatarProps> = ({
         {[36, 108, 196, 268, 336].map((x, i) => (
           <g key={x}>
             <circle cx={x} cy={758} r={44} fill={i % 2 ? "#3d9e57" : "#2e9e5b"} {...g(5)} />
+            <ShadingBentuk varian="tegas" d={`M${x - 44} 758 A44 44 0 1 0 ${x + 44} 758 A44 44 0 1 0 ${x - 44} 758 Z`}
+              kotak={{ x: x - 44, y: 714, w: 88, h: 88 }} tekstur="sisik" kekuatanTekstur={0.7} jangkauan={0.45} />
             {[[x - 20, 740], [x + 14, 728], [x + 4, 766]].map(([cx, cy], j) => (
               <circle key={j} cx={cx} cy={cy} r={9} fill={["#f28ba0", "#f6d743", "#e4572e"][j]} {...g(3.5)} />
             ))}
@@ -827,8 +868,10 @@ export const LatarTeras: React.FC<LatarProps> = ({
       <LantaiUbin y0={888} warnaA="#e8d9b8" warnaB="#c9a86a" kolom={7} />
       <rect x={0} y={1006} width={720} height={34} fill="#b8a888" {...g(5)} />
       <rect x={0} y={1040} width={720} height={240} fill={waktu === "malam" ? "#1f4030" : "#57b84e"} />
+      <TeksturBidang d="M0 1040 L720 1040 L720 1280 L0 1280 Z"
+        kotak={{ x: 0, y: 1040, w: 720, h: 240 }} tekstur="garis" teksturSudut={65} kekuatan={0.5} />
       {/* bayangan tajuk pohon jatuh ke kanan-bawah halaman */}
-      <BidangBayang d="M60 1060 Q260 1010 430 1080 Q470 1160 320 1210 Q140 1240 60 1160 Z" opacity={0.14} blur={24} />
+      <BidangBayang varian="tegas" d="M60 1060 Q260 1010 430 1080 Q470 1160 320 1210 Q140 1240 60 1160 Z" opacity={0.14} blur={24} />
       {[70, 210, 360, 510, 650].map((x, i) => (
         <ellipse key={x} cx={x} cy={1108 + (i % 2) * 74} rx={72} ry={28} fill="#e6dcc4" {...g(5)} />
       ))}
@@ -851,7 +894,7 @@ export const LatarTeras: React.FC<LatarProps> = ({
       })}
 
       {/* sepeda berkeranjang bersandar pagar */}
-      <BayanganTanah cx={212} cy={908} rx={128} ry={14} opacity={0.28} />
+      <BayanganTanah varian="tegas" cx={212} cy={908} rx={128} ry={14} opacity={0.28} />
       <g>
         {[118, 292].map((cx) => (
           <g key={cx}>
@@ -995,7 +1038,7 @@ const RakDagangan: React.FC<{ x: number; y: number; w: number; jenis: "toples" |
           </g>
         );
       })}
-      <BidangBayang d={`M${x - 4} ${y + 18} L${x + w + 12} ${y + 18} L${x + w + 18} ${y + 40} L${x + 2} ${y + 40} Z`}
+      <BidangBayang varian="tegas" d={`M${x - 4} ${y + 18} L${x + w + 12} ${y + 18} L${x + w + 18} ${y + 40} L${x + 2} ${y + 40} Z`}
         opacity={0.14} blur={6} />
       <rect x={x - 8} y={y} width={w + 16} height={16} rx={6} fill={KAYU} {...g(5)} />
       {/* label harga kecil */}
@@ -1052,6 +1095,9 @@ export const LatarWarung: React.FC<LatarProps> = ({
           <circle key={`${r}-${c}`} cx={30 + c * 62 + (r % 2) * 31} cy={196 + r * 78} r={4} fill="#e3c88f" />
         )),
       )}
+      <ShadingBentuk varian="tegas" d="M0 0 L720 0 L720 992 L0 992 Z"
+        kotak={{ x: 0, y: 0, w: 720, h: 992 }} tekstur="bintik" kekuatanTekstur={0.5}
+        jangkauan={0.3} kekuatanBayang={0.65} />
       <rect x={0} y={0} width={720} height={54} fill="#e0c48c" />
       <rect x={0} y={50} width={720} height={9} fill={INK} opacity={0.22} />
 
@@ -1060,6 +1106,8 @@ export const LatarWarung: React.FC<LatarProps> = ({
         <rect x={18} y={66} width={684} height={88} rx={12} fill="#c73e2e" {...g(6)} />
         <rect x={18} y={66} width={684} height={26} fill="#f2a71b" />
         <rect x={18} y={128} width={684} height={26} fill="#2e9e5b" />
+        <ShadingBentuk varian="tegas" d="M18 78 Q18 66 30 66 L690 66 Q702 66 702 78 L702 142 Q702 154 690 154 L30 154 Q18 154 18 142 Z"
+          kotak={{ x: 18, y: 66, w: 684, h: 88 }} tekstur="anyaman" kekuatanTekstur={0.6} jangkauan={0.4} />
         <text x={360} y={126} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={47} fill="#ffffff"
           stroke={INK} strokeWidth={1.5}>
           WARUNG KELONTONG
@@ -1083,10 +1131,13 @@ export const LatarWarung: React.FC<LatarProps> = ({
         );
       })}
 
-      <BidangBayang d="M24 158 L704 158 L712 196 L32 196 Z" opacity={0.15} blur={8} />
+      <BidangBayang varian="tegas" d="M24 158 L704 158 L712 196 L32 196 Z" opacity={0.15} blur={8} />
       {/* rak dagangan kiri-tengah */}
       <rect x={16} y={216} width={452} height={552} rx={10} fill="#e8cf9e" {...g(6)} />
-      <BidangBayang d="M330 216 L468 216 L468 768 L390 768 Z" opacity={0.09} blur={26} />
+      <ShadingBentuk varian="tegas" d="M16 226 Q16 216 26 216 L458 216 Q468 216 468 226 L468 758 Q468 768 458 768 L26 768 Q16 768 16 758 Z"
+        kotak={{ x: 16, y: 216, w: 452, h: 552 }} tekstur="serat" kekuatanTekstur={0.5}
+        jangkauan={0.35} kekuatanBayang={0.7} />
+      <BidangBayang varian="tegas" d="M330 216 L468 216 L468 768 L390 768 Z" opacity={0.09} blur={26} />
       <RakDagangan x={36} y={336} w={412} jenis="toples" garam={1} />
       <RakDagangan x={36} y={466} w={412} jenis="botol" garam={2} />
       <RakDagangan x={36} y={586} w={412} jenis="kaleng" garam={3} />
@@ -1123,10 +1174,10 @@ export const LatarWarung: React.FC<LatarProps> = ({
 
       {/* kulkas minuman kanan */}
       <g>
-        <BayanganTanah cx={596} cy={988} rx={118} ry={13} opacity={0.3} />
+        <BayanganTanah varian="tegas" cx={596} cy={988} rx={118} ry={13} opacity={0.3} />
         <rect x={486} y={560} width={216} height={424} rx={16} fill="#1d6fd1" {...g(6.5)} />
-        <ShadingBentuk d="M486 576 Q486 560 502 560 L686 560 Q702 560 702 576 L702 968 Q702 984 686 984 L502 984 Q486 984 486 968 Z"
-          kotak={{ x: 486, y: 560, w: 216, h: 424 }} jangkauan={0.38} />
+        <ShadingBentuk varian="tegas" d="M486 576 Q486 560 502 560 L686 560 Q702 560 702 576 L702 968 Q702 984 686 984 L502 984 Q486 984 486 968 Z"
+          kotak={{ x: 486, y: 560, w: 216, h: 424 }} jangkauan={0.38} tekstur="garis" kekuatanTekstur={0.7} />
         <rect x={486} y={560} width={216} height={54} rx={16} fill="#f2a71b" {...g(5.5)} />
         <text x={594} y={598} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={29} fill="#ffffff" stroke={INK} strokeWidth={1}>
           MINUMAN
@@ -1159,9 +1210,11 @@ export const LatarWarung: React.FC<LatarProps> = ({
 
       {/* etalase kaca + isi + atasnya teko/gelas/timbangan/toples */}
       <g>
-        <BayanganTanah cx={246} cy={988} rx={238} ry={14} opacity={0.28} />
+        <BayanganTanah varian="tegas" cx={246} cy={988} rx={238} ry={14} opacity={0.28} />
         <rect x={16} y={768} width={452} height={216} rx={12} fill={KAYU} {...g(6.5)} />
-        <BidangBayang d="M320 768 L468 768 L468 984 L380 984 Z" opacity={0.11} blur={24} />
+        <ShadingBentuk varian="tegas" d="M16 780 Q16 768 28 768 L456 768 Q468 768 468 780 L468 972 Q468 984 456 984 L28 984 Q16 984 16 972 Z"
+          kotak={{ x: 16, y: 768, w: 452, h: 216 }} tekstur="serat" kekuatanTekstur={0.7} jangkauan={0.4} />
+        <BidangBayang varian="tegas" d="M320 768 L468 768 L468 984 L380 984 Z" opacity={0.11} blur={24} />
         <rect x={32} y={800} width={300} height={150} rx={9} fill="#cfe9f7" {...g(5.5)} />
         {/* nampan gorengan */}
         <rect x={46} y={892} width={128} height={16} rx={7} fill="#8a8f98" {...g(4.5)} />
@@ -1250,10 +1303,14 @@ export const LatarWarung: React.FC<LatarProps> = ({
       <KursiPlastik x={252} y={1046} warna="#e4572e" skala={0.9} />
       <g>
         <rect x={560} y={1046} width={132} height={104} rx={8} fill="#c98a4b" {...g(6)} />
+        <ShadingBentuk varian="tegas" d="M560 1054 Q560 1046 568 1046 L684 1046 Q692 1046 692 1054 L692 1142 Q692 1150 684 1150 L568 1150 Q560 1150 560 1142 Z"
+          kotak={{ x: 560, y: 1046, w: 132, h: 104 }} tekstur="serat" kekuatanTekstur={0.7} jangkauan={0.45} />
         <path d="M560 1078 L692 1078 M626 1046 L626 1150" stroke={INK} strokeWidth={5} opacity={0.4} />
         <rect x={584} y={962} width={108} height={88} rx={8} fill="#d9a85b" {...g(6)} />
         <path d="M584 990 L692 990 M638 962 L638 1050" stroke={INK} strokeWidth={5} opacity={0.4} />
         <path d="M470 1150 L470 1058 Q470 1022 512 1022 Q554 1022 554 1058 L554 1150 Z" fill="#e8dcc0" {...g(6)} />
+        <ShadingBentuk varian="tegas" d="M470 1150 L470 1058 Q470 1022 512 1022 Q554 1022 554 1058 L554 1150 Z"
+          kotak={{ x: 470, y: 1022, w: 84, h: 128 }} tekstur="anyaman" kekuatanTekstur={0.8} jangkauan={0.45} />
         <path d="M470 1078 L554 1078" stroke="#c73e2e" strokeWidth={13} />
         <text x={512} y={1128} textAnchor="middle" fontFamily={FONT} fontWeight={800} fontSize={27} fill="#8a5a33">BERAS</text>
       </g>

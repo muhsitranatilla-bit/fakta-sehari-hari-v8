@@ -15,6 +15,7 @@ src/fakta/
   teks.tsx          sistem teks + zona aman Shorts + OverlayShortsQA
   ThoughtBubble.tsx gelembung pikiran per beat + Beat
   dunia.tsx         world-motion (awan, jam, tetes air, uap, kipas, ...)
+  shading.tsx       bahasa cahaya kiri-atas + tekstur permukaan (lembut Si / tegas ikon+latar)
   ikon/index.tsx    library ikon code-drawn 38 + IKON_KATALOG
   gesture/index.tsx SiBergerak: gesture library terparameter
   UjiSiV2.tsx       still uji Si v2/teks — bukan produksi
@@ -127,6 +128,37 @@ muncul bersama elemennya, tidak telat/basi.
 </ThoughtBubble>
 ```
 
+### Scene mini penyebab kejadian (audit shading-bubble §2, 2026-12-23)
+
+Mode scene: anak `BeatScene {mulai}` + `LatarSceneMini` + `LabelSceneMini`
+(adegan di-clip bentuk awan, margin ±60px dari tepi bubble). **Aturan
+keras: aktor mini MENYEBABKAN kejadian, bukan menunjuknya** — menyiram
+= ember miring di tangan + air melengkung KENA tanaman basah; memompa =
+tangan di gagang tuas bergerak naik-turun + air mengalir di pipa.
+Label bubble hanya info BARU singkat (jam/akibat, mis. `06.00 PAGI`,
+`TEKANAN TURUN`, `06.10`), **tidak mengulang/parafrase subtitle**.
+Si utama menunjuk KE ARAH bubble (bubble kanan-atas, lengan tunjuk
+terangkat -42°; pakai pose langsung `SiPenasaran putarLenganKanan`
+bila arah harus tetap, siklus gesture bisa berputar ke arah lain).
+
+Primitif aksi di `ThoughtBubble.tsx` (overlay selebar bubble; beri
+`lebar`/`tinggi` = kotak bubble, koordinat relatif kotak bubble):
+
+| Komponen | Props | Kapan dipakai |
+|---|---|---|
+| `LenganAktorMini` | `bahu, tangan, tekuk?, warnaBaju?` | lengan overlay bahu->tangan menggenggam alat; putar lengan bawaan karakter searah (`putarLenganKanan`) agar tak ada lengan ketiga; `tekuk` besar saat tangan dekat badan |
+| `EmberMenyiram` + `titikBibirEmberMenyiram(x,y,ukuran,sudut)` | `x, y` (titik genggam), `ukuran, sudut, warna?` | ember miring dari genggaman; animasikan `sudut` dari frame (34-47°) |
+| `AliranAirMelengkung` | `dari, ke, frame, kuat?, percik?` | air dari bibir ember/corong KE sasaran + tetes berjalan + percikan/riak di sasaran |
+| `PompaTuasMini` + `titikGagangPompaTuas(x,y,ukuran,sudutTuas)` | `x, y` (pivot), `ukuran, sudutTuas, frame, aliran?, bakY?, pipaY?` | pompa digerakkan aktor: tuas berputar, tangan di titik gagang terhitung, corong menuang ke bak, pipa bawah tanah mengalir menuju pompa; `sudutTuas` sin ±20° periode ±24 frame, `aliran` deras saat tuas turun |
+
+Contoh hidup 3 beat air jam 6 di `UjiPerbaikanB.tsx`: `BubbleTestScene`
+(90 frame, 3 beat × 30, untuk didaftarkan parent sebagai
+`BubbleTestShort` 720×1280) dan `UjiBubbleSceneMini` (150 frame versi
+lambat untuk still/QA). Bukti still:
+`UjiBubbleSceneMini-v3.png` di folder perbaikan-shading-bubble
+(beat 1 siraman kena tanaman, beat 2 tuas naik vs turun, beat 3 keran
+kering; label info baru; Si menunjuk ke bubble).
+
 ## Library ikon (`ikon/index.tsx`)
 
 Ikon code-drawn SVG viewBox 120, outline tebal + warna datar konsisten
@@ -163,6 +195,23 @@ Gesture: `sapa` (melambai), `tunjuk`, `tawarkan` (menyodorkan benda),
 `angkatBenda`, `geleng`, `angguk`, `tertawa` (mata X), `kaget`,
 `menguap`, `berpikir` (tangan di dagu), `jalanMasuk` (kaki mengayun),
 `diam` (napas halus, bukan patung).
+
+**Ganti aksi maks ±0,9 dtk (v3, audit shading-bubble §3):** `tawarkan`,
+`angkatBenda`, `tunjuk` bukan pulsa goyang — siklus 4 kunci aksi nyata
+(tahan ±0,55 dtk, transisi 0,3 dtk): tawarkan = sodor → angkat +
+presentasi tangan kiri → tunjuk benda tangan kiri → sodor rendah;
+angkatBenda = angkat tinggi → turun ke pinggang → angkat lagi condong
+lawan → pegang di bahu badan putar; tunjuk = tunjuk objek → tarik +
+presentasi kiri → tunjuk tinggi → dua tangan menunjuk. `angguk`
+tunduk vertikal 50px + badan bungkuk 18px (setara `geleng` horizontal
+±17°/±20px, terbedakan tanpa subtitle). Benda berair (Ember terdeteksi
+otomatis; prop `permukaanAir` paksa nyala/mati): badan benda miring
+mengikuti kecepatan lengan, permukaan air counter-rotate tetap
+mendatar + slosh + tetes tumpah saat miring besar. Tangan bebas
+digambar ulang (4 jari terpisah beda panjang + ibu jari, pergelangan
+menyatu tanpa garis cincin) menimpa tangan bawaan di pose
+diam/sapa/tunjuk; tangan menggenggam: pergelangan menyatu lengan
+bawah, ibu jari menyilang di depan pangkal jari.
 
 ```tsx
 <SiBergerak gesture="tawarkan" mulai={116} width={372} benda={<Ember size={128} />} />
@@ -237,11 +286,40 @@ punya izin Workflows), belum diterapkan.
   `gelapkan/terangkan/campurWarna`. Prop `shading` (boolean|0-1,
   default nyala) di `SiPenasaran`, semua ikon, dan latar; `false` =
   flat lama persis. `redup` latar tetap di atas shading.
+- Shading v3 ikon+latar (audit 2026-12-23 18:34: ikon/latar nyaris tak
+  terlihat, Harinesia menang di tekstur; disetujui Sitran 19:35):
+  `varian="tegas"` di semua `ShadingBentuk/BidangBayang/GarisSorot/
+  BayanganTanah` ikon + latar — opacity bidang naik, terminator cel
+  bertepi terbaca, rim outline sorot kiri-atas -> bayang kanan-bawah,
+  plus tekstur permukaan parametrik per material lewat prop `tekstur`
+  (`anyaman` keranjang/tas/spanduk/karpet/karung, `alur` ember/jok/
+  kursi plastik/jemuran, `serat` kayu pintu/rak/etalase/bingkai jam,
+  `sisik` genteng/tajuk/semak, `bata` dinding rumah, `garis` metal/
+  kaca/keramik, `gelombang` air, `bintik` organik/plester; bawaan
+  tegas `bintik`, matikan `tekstur="tidak"` mis. putih mata;
+  `kekuatanTekstur` untuk kulit/organ 0,55-0,7). Komponen baru
+  `TeksturBidang` (tekstur saja: lantai/dinding ubin, rumput) dan
+  `BayanganSiluet` (bayangan geser ikon garis: TandaTanya, grafik).
+  `LapisanCahayaFrame`+`GrainFrame` latar diperkuat. Mode bawaan
+  `lembut` TIDAK berubah — Si Penasaran + wajahnya persis v1 terbukti;
+  jangan pindahkan Si ke tegas tanpa verdict Sitran. Bukti:
+  `UjiShadingIkon-v3.png` (15 ikon) + `UjiShadingLatar-v3.png`
+  (crop dapur/teras/warung) di folder perbaikan-shading-bubble;
+  mean abs diff sebelum/sesudah ikon 3,06 -> 4,98 (masked per piksel
+  ikon 13,2 -> 17,2), latar dapur 7,53 -> 13,95, teras 11,08,
+  warung 15,08. Komposisi `UjiShadingLatar` kini 3 baris crop
+  dapur/teras/warung (bukan dapur penuh + Si).
 - `ThoughtBubble` mode scene mini: anak `BeatScene {mulai}` +
   `LatarSceneMini` (langit/dinding+tanah menutup interior, putih
   kosong <15%) + `LabelSceneMini`; adegan di-clip bentuk awan,
   beri margin ±60px dari tepi bubble. Mode ikon `<Beat>` lama tetap
-  kompatibel. Contoh 3 beat air jam 6 di `UjiPerbaikanB.tsx`.
+  kompatibel. Perbaikan audit §2: aktor mini menyebabkan kejadian
+  lewat primitif aksi (`LenganAktorMini`, `EmberMenyiram`,
+  `AliranAirMelengkung`, `PompaTuasMini` + helper titik bibir/gagang),
+  label hanya info baru tidak mengulang subtitle, Si utama menunjuk
+  ke arah bubble. Contoh 3 beat air jam 6 di `UjiPerbaikanB.tsx`
+  (`BubbleTestScene` 90 frame + `UjiBubbleSceneMini` 150 frame,
+  still `UjiBubbleSceneMini-v3.png`).
 - Timing pose: `tawarkan`/`angkatBenda`/`tunjuk` berpulsa tiap
   ±0,85-0,95 dtk, pose maks ±1 dtk; `geleng` horizontal ±17°,
   `angguk` tunduk vertikal — terbedakan. Benda default
@@ -251,3 +329,21 @@ punya izin Workflows), belum diterapkan.
 - Komposisi uji: UjiShadingSi/Ikon/Latar, UjiBubbleSceneMini,
   UjiTimingPose. Decode font workflow GitHub SUDAH diterapkan
   (commit repo 5610aaa).
+
+## Perbaikan sisa cacat audit shading+bubble v3 (2026-12-23 malam)
+
+- Shading ikon+latar mode `tegas` + tekstur permukaan parametrik
+  (`tekstur` di `shading.tsx`); Si tetap mode lembut, wajah bersih.
+  Bukti UjiShadingIkon-v3/UjiShadingLatar-v3.
+- Bubble scene mini penyebab kejadian: primitif `LenganAktorMini`,
+  `EmberMenyiram`, `AliranAirMelengkung`, `PompaTuasMini` di
+  ThoughtBubble.tsx. Label info baru, tidak mengulang subtitle;
+  Si menunjuk ke arah bubble.
+- Gesture ganti aksi maks ±0,9 dtk, angguk setara geleng, air ember
+  miring (`permukaanAir`), tangan bebas digambar ulang.
+- Komposisi uji GitHub: `BubbleTestShort` 90 frame terdaftar di
+  Root.tsx, narasi hening `assets/narration-bubble-test.mp3.b64`.
+  Input workflow uji 1 chunk: composition=BubbleTestShort,
+  frame_start=0, frame_end=89, chunks=1, label=bubble-test,
+  assemble=true, narration_b64=assets/narration-bubble-test.mp3.b64,
+  output_name=bubble-test.mp4, flash_frame=(kosong).
