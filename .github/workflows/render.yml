@@ -1,26 +1,39 @@
-# Render Fakta Sehari-hari video 01 (SungkanShort) di GitHub Actions.
+# Render Fakta Sehari-hari (komposisi apa pun) di GitHub Actions.
 #
 # Cara pakai: Actions tab -> "Render Fakta Sehari-hari" -> Run workflow.
-#   frame_start / frame_end : range frame yang dirender (0-1447 = video penuh).
-#   chunks                  : jumlah job paralel (default 20; akun Free
-#                             mengizinkan sampai 20 job bersamaan).
-#   label                   : nama file video final, tanpa .mp4
-#                             (mis. v8-v2, skyband-fix).
+#   composition             : id komposisi di src/Root.tsx
+#                             (SungkanShort, PareidoliaShort, TidurShort,
+#                             RumahShort, MotorShort, MenguapShort,
+#                             AirJam6Short).
+#   frame_start / frame_end : range frame; video penuh = 0 s.d.
+#                             durationInFrames-1 (tabel di
+#                             RENDER-GITHUB-ACTIONS.md).
+#   chunks                  : jumlah job paralel (default 20; konkurensi
+#                             nyata teramati ~5-6 job, sisanya antre).
+#   label                   : label run, jadi nama artifact video-<label>.
 #   assemble                : true = gabung frame jadi mp4 + mux narasi
-#                             (hanya untuk render PENUH 0-1447);
-#                             false = hanya kumpulkan frame (untuk
-#                             perbaikan sebagian, mis. frame 640-730).
+#                             (untuk render penuh); false = hanya frame
+#                             (perbaikan sebagian).
+#   narration_b64           : path aset narasi base64 di assets/
+#                             (mis. assets/narration-air-jam-6.mp3.b64).
+#   output_name             : nama file mp4 final.
+#   flash_frame             : frame flash putih sah yang kecil; kosongkan
+#                             bila video tidak punya flash. Default 168
+#                             (SungkanShort). Nilai per video di
+#                             RENDER-GITHUB-ACTIONS.md.
 #
 # Alur: plan (hitung pembagian chunk) -> render-chunk (matriks paralel,
 # tiap job render 1 chunk jadi JPEG lalu upload sebagai artifact) ->
-# assemble (download semua artifact, encode + mux narration.mp3).
+# assemble (download semua artifact, encode + mux narasi).
+# Musik + SFX TIDAK di sini: langkah lokal setelah download
+# (audio_mix.py di folder video masing-masing).
 #
 # Biaya: repo PUBLIK + runner standar = gratis tanpa batas (GitHub).
-# Repo privat: jatah akun Free $12/bulan (~2.000 menit Linux); satu render
-# penuh ~20 job x ~10 menit = ~200 menit, jadi ~10 render penuh/bulan.
 # Frame disimpan sebagai artifact (retention 3 hari); video final 7 hari.
+# Terbukti 2026-12-23: render penuh SungkanShort 1448 frame selesai
+# 19m42s (run #2), ~9x lebih cepat dari render lokal ~3 jam.
 #
-# Catatan render (sudah terbukti di VM lokal, lihat REPORT.md):
+# Catatan render (sudah terbukti, lihat REPORT.md):
 # - Skala 0,75 (540x960) lalu upscale Lanczos ke 720x1280 saat encode.
 # - WebGL CPU via SwiftShader (--use-angle=swiftshader dkk) karena
 #   runner GitHub tidak punya GPU.
@@ -32,13 +45,18 @@ name: Render Fakta Sehari-hari
 on:
   workflow_dispatch:
     inputs:
+      composition:
+        description: "Id komposisi di src/Root.tsx"
+        required: true
+        default: "SungkanShort"
+        type: string
       frame_start:
-        description: "Frame awal (0-1447)"
+        description: "Frame awal"
         required: true
         default: "0"
         type: string
       frame_end:
-        description: "Frame akhir (0-1447)"
+        description: "Frame akhir (durationInFrames-1 untuk video penuh)"
         required: true
         default: "1447"
         type: string
@@ -48,15 +66,30 @@ on:
         default: "20"
         type: string
       label:
-        description: "Label run (nama file video final)"
+        description: "Label run (nama artifact video-<label>)"
         required: true
         default: "v8-v2"
         type: string
       assemble:
-        description: "Gabung frame jadi mp4 + mux narasi (hanya untuk render penuh 0-1447)"
+        description: "Gabung frame jadi mp4 + mux narasi (untuk render penuh)"
         required: true
         default: true
         type: boolean
+      narration_b64:
+        description: "Path narasi base64 di assets/"
+        required: true
+        default: "assets/narration.mp3.b64"
+        type: string
+      output_name:
+        description: "Nama file mp4 final"
+        required: true
+        default: "fakta-sehari-hari-01-v8-v2.mp4"
+        type: string
+      flash_frame:
+        description: "Frame flash putih sah (kosongkan bila tidak ada)"
+        required: false
+        default: "168"
+        type: string
 
 jobs:
   plan:
@@ -73,7 +106,8 @@ jobs:
           start = int(os.environ["START"])
           end = int(os.environ["END"])
           n = int(os.environ["CHUNKS"])
-          assert 0 <= start <= end <= 1447, "range frame harus 0-1447"
+          assert 0 <= start <= end, "range frame harus 0 <= awal <= akhir"
+          assert end - start + 1 <= 20000, "range terlalu besar (maks 20000 frame)"
           assert 1 <= n <= 20, "chunks harus 1-20"
           total = end - start + 1
           size = (total + n - 1) // n
@@ -125,7 +159,10 @@ jobs:
       - name: Install Remotion headless browser
         run: npx remotion browser ensure
       - name: Render chunk
-        run: bash scripts/render_chunk_gh.sh ${{ matrix.start }} ${{ matrix.end }} frames-gh 0.75
+        env:
+          COMPOSITION: ${{ inputs.composition }}
+          FLASH_FRAME: ${{ inputs.flash_frame }}
+        run: bash scripts/render_chunk_gh.sh ${{ matrix.start }} ${{ matrix.end }} frames-gh 0.75 "$COMPOSITION" "${FLASH_FRAME:-none}"
       - name: Upload frames
         uses: actions/upload-artifact@v4
         with:
@@ -151,43 +188,55 @@ jobs:
           merge-multiple: true
           path: frames-gh
       - name: Verifikasi jumlah frame
+        env:
+          START: ${{ inputs.frame_start }}
+          END: ${{ inputs.frame_end }}
+          FLASH_FRAME: ${{ inputs.flash_frame }}
         run: |
           EXPECTED=${{ needs.plan.outputs.expected }}
           GOT=$(ls frames-gh/f*.jpg | wc -l)
           echo "frame diharapkan: $EXPECTED, didapat: $GOT"
           [ "$GOT" -eq "$EXPECTED" ] || { echo "JUMLAH FRAME TIDAK COCOK"; exit 1; }
-          # Flash putih f168 (by design) boleh kecil; frame lain harus >20 KB.
+          # Frame flash putih (bila diisi) boleh kecil; frame lain >20 KB.
           python3 - <<'EOF'
           import os
+          start, end = int(os.environ["START"]), int(os.environ["END"])
+          flash = os.environ.get("FLASH_FRAME", "").strip()
+          flash = int(flash) if flash else None
           bad = []
-          for name in sorted(os.listdir("frames-gh")):
-              if not name.startswith("f") or not name.endswith(".jpg"):
+          for f in range(start, end + 1):
+              name = f"f{f:04d}.jpg"
+              path = os.path.join("frames-gh", name)
+              if not os.path.exists(path):
+                  bad.append((name, "hilang"))
                   continue
-              f = int(name[1:5])
-              sz = os.path.getsize(os.path.join("frames-gh", name))
-              if f == 168:
-                  ok = sz > 5000
-              else:
-                  ok = sz > 20000
+              sz = os.path.getsize(path)
+              ok = sz > 5000 if f == flash else sz > 20000
               if not ok:
                   bad.append((name, sz))
           print("frame bermasalah:", bad if bad else "tidak ada")
           raise SystemExit(1 if bad else 0)
           EOF
       - name: Decode narasi (base64)
+        env:
+          NARRATION_B64: ${{ inputs.narration_b64 }}
         run: |
-          base64 -d assets/narration.mp3.b64 > narration.mp3
+          test -f "$NARRATION_B64" || { echo "narasi tidak ditemukan: $NARRATION_B64"; exit 1; }
+          base64 -d "$NARRATION_B64" > narration.mp3
           ls -la narration.mp3
       - name: Encode + mux narasi
+        env:
+          START: ${{ inputs.frame_start }}
+          OUTPUT_NAME: ${{ inputs.output_name }}
         run: |
-          ffmpeg -v error -framerate 30 -i frames-gh/f%04d.jpg -vf scale=720:1280:lanczos -c:v libx264 -crf 17 silent-gh.mp4
-          ffmpeg -v error -y -i silent-gh.mp4 -i narration.mp3 -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -shortest "fakta-sehari-hari-01-${{ inputs.label }}.mp4"
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 "fakta-sehari-hari-01-${{ inputs.label }}.mp4"
-          ls -la "fakta-sehari-hari-01-${{ inputs.label }}.mp4"
+          ffmpeg -v error -framerate 30 -start_number "$START" -i frames-gh/f%04d.jpg -vf scale=720:1280:lanczos -c:v libx264 -crf 17 silent-gh.mp4
+          ffmpeg -v error -y -i silent-gh.mp4 -i narration.mp3 -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -shortest "$OUTPUT_NAME"
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 "$OUTPUT_NAME"
+          ls -la "$OUTPUT_NAME"
       - name: Upload video final
         uses: actions/upload-artifact@v4
         with:
           name: video-${{ inputs.label }}
-          path: fakta-sehari-hari-01-${{ inputs.label }}.mp4
+          path: ${{ inputs.output_name }}
           retention-days: 7
           if-no-files-found: error
