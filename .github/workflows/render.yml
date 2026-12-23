@@ -142,10 +142,12 @@ jobs:
       - name: Decode aset binary (base64)
         # Snapshot push hanya teks UTF-8; binary disimpan sebagai .b64 di assets/.
         run: |
-          mkdir -p public
+          mkdir -p public public/fonts
           base64 -d assets/phone.mp4.b64 > public/phone.mp4
           base64 -d assets/tablet.mp4.b64 > public/tablet.mp4
-          ls -la public/phone.mp4 public/tablet.mp4
+          base64 -d assets/font-poppins-bold.ttf.b64 > public/fonts/Poppins-Bold.ttf
+          base64 -d assets/font-noto-display-black.ttf.b64 > public/fonts/NotoSansDisplay-Black.ttf
+          ls -la public/phone.mp4 public/tablet.mp4 public/fonts/
       - uses: actions/setup-node@v4
         with:
           node-version: 24
