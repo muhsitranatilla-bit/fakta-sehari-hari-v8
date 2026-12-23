@@ -7,6 +7,8 @@ import { PareidoliaShort, PAREIDOLIA_FRAMES } from "./videos/pareidolia/Pareidol
 import { TidurShort, TIDUR_FRAMES } from "./videos/tidur/Tidur";
 import { MenguapShort, MENGUAP_FRAMES } from "./videos/menguap/Menguap";
 import { AirJam6Short, AIRJAM6_FRAMES } from "./videos/air-jam-6/AirJam6";
+import { RumahShort, RUMAH_FRAMES } from "./videos/rumah/Rumah";
+import { MotorShort, MOTOR_FRAMES } from "./videos/motor/Motor";
 
 // Welcome to the Remotion Three Starter Kit!
 // Two compositions have been created, showing how to use
@@ -103,6 +105,22 @@ export const RemotionRoot: React.FC = () => {
         component={PareidoliaShort}
         fps={30}
         durationInFrames={PAREIDOLIA_FRAMES}
+        width={720}
+        height={1280}
+      />
+      <Composition
+        id="RumahShort"
+        component={RumahShort}
+        fps={30}
+        durationInFrames={RUMAH_FRAMES}
+        width={720}
+        height={1280}
+      />
+      <Composition
+        id="MotorShort"
+        component={MotorShort}
+        fps={30}
+        durationInFrames={MOTOR_FRAMES}
         width={720}
         height={1280}
       />
