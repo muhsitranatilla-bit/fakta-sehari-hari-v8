@@ -1,0 +1,187 @@
+# Render Fakta Sehari-hari video 01 (SungkanShort) di GitHub Actions.
+#
+# Cara pakai: Actions tab -> "Render Fakta Sehari-hari" -> Run workflow.
+#   frame_start / frame_end : range frame yang dirender (0-1447 = video penuh).
+#   chunks                  : jumlah job paralel (default 20; akun Free
+#                             mengizinkan sampai 20 job bersamaan).
+#   label                   : nama file video final, tanpa .mp4
+#                             (mis. v8-v2, skyband-fix).
+#   assemble                : true = gabung frame jadi mp4 + mux narasi
+#                             (hanya untuk render PENUH 0-1447);
+#                             false = hanya kumpulkan frame (untuk
+#                             perbaikan sebagian, mis. frame 640-730).
+#
+# Alur: plan (hitung pembagian chunk) -> render-chunk (matriks paralel,
+# tiap job render 1 chunk jadi JPEG lalu upload sebagai artifact) ->
+# assemble (download semua artifact, encode + mux narration.mp3).
+#
+# Biaya: repo PUBLIK + runner standar = gratis tanpa batas (GitHub).
+# Repo privat: jatah akun Free $12/bulan (~2.000 menit Linux); satu render
+# penuh ~20 job x ~10 menit = ~200 menit, jadi ~10 render penuh/bulan.
+# Frame disimpan sebagai artifact (retention 3 hari); video final 7 hari.
+#
+# Catatan render (sudah terbukti di VM lokal, lihat REPORT.md):
+# - Skala 0,75 (540x960) lalu upscale Lanczos ke 720x1280 saat encode.
+# - WebGL CPU via SwiftShader (--use-angle=swiftshader dkk) karena
+#   runner GitHub tidak punya GPU.
+# - 2 frame pertama tiap invocation `remotion render` kosong (gotcha) ->
+#   tiap chunk dirender dengan overlap 2 frame, ditangani di
+#   scripts/render_chunk_gh.sh.
+name: Render Fakta Sehari-hari
+
+on:
+  workflow_dispatch:
+    inputs:
+      frame_start:
+        description: "Frame awal (0-1447)"
+        required: true
+        default: "0"
+        type: string
+      frame_end:
+        description: "Frame akhir (0-1447)"
+        required: true
+        default: "1447"
+        type: string
+      chunks:
+        description: "Jumlah job paralel (maks 20 di akun Free)"
+        required: true
+        default: "20"
+        type: string
+      label:
+        description: "Label run (nama file video final)"
+        required: true
+        default: "v8-v2"
+        type: string
+      assemble:
+        description: "Gabung frame jadi mp4 + mux narasi (hanya untuk render penuh 0-1447)"
+        required: true
+        default: true
+        type: boolean
+
+jobs:
+  plan:
+    name: Bagi chunk
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.make.outputs.matrix }}
+      expected: ${{ steps.make.outputs.expected }}
+    steps:
+      - id: make
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          start = int(os.environ["START"])
+          end = int(os.environ["END"])
+          n = int(os.environ["CHUNKS"])
+          assert 0 <= start <= end <= 1447, "range frame harus 0-1447"
+          assert 1 <= n <= 20, "chunks harus 1-20"
+          total = end - start + 1
+          size = (total + n - 1) // n
+          inc = []
+          for i in range(n):
+              a = start + i * size
+              if a > end:
+                  break
+              b = min(a + size - 1, end)
+              inc.append({"id": i, "start": a, "end": b})
+          matrix = json.dumps({"include": inc})
+          print(matrix)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"matrix={matrix}\n")
+              f.write(f"expected={total}\n")
+          EOF
+        env:
+          START: ${{ inputs.frame_start }}
+          END: ${{ inputs.frame_end }}
+          CHUNKS: ${{ inputs.chunks }}
+
+  render-chunk:
+    name: Render chunk ${{ matrix.id }} (f${{ matrix.start }}-${{ matrix.end }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode aset binary (base64)
+        # Snapshot push hanya teks UTF-8; binary disimpan sebagai .b64 di assets/.
+        run: |
+          mkdir -p public
+          base64 -d assets/phone.mp4.b64 > public/phone.mp4
+          base64 -d assets/tablet.mp4.b64 > public/tablet.mp4
+          ls -la public/phone.mp4 public/tablet.mp4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Remotion headless browser
+        run: npx remotion browser ensure
+      - name: Render chunk
+        run: bash scripts/render_chunk_gh.sh ${{ matrix.start }} ${{ matrix.end }} frames-gh 0.75
+      - name: Upload frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.id }}
+          path: frames-gh/f*.jpg
+          retention-days: 3
+          if-no-files-found: error
+
+  assemble:
+    name: Gabung jadi video
+    needs: [plan, render-chunk]
+    if: ${{ inputs.assemble }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download semua frame
+        uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          merge-multiple: true
+          path: frames-gh
+      - name: Verifikasi jumlah frame
+        run: |
+          EXPECTED=${{ needs.plan.outputs.expected }}
+          GOT=$(ls frames-gh/f*.jpg | wc -l)
+          echo "frame diharapkan: $EXPECTED, didapat: $GOT"
+          [ "$GOT" -eq "$EXPECTED" ] || { echo "JUMLAH FRAME TIDAK COCOK"; exit 1; }
+          # Flash putih f168 (by design) boleh kecil; frame lain harus >20 KB.
+          python3 - <<'EOF'
+          import os
+          bad = []
+          for name in sorted(os.listdir("frames-gh")):
+              if not name.startswith("f") or not name.endswith(".jpg"):
+                  continue
+              f = int(name[1:5])
+              sz = os.path.getsize(os.path.join("frames-gh", name))
+              if f == 168:
+                  ok = sz > 5000
+              else:
+                  ok = sz > 20000
+              if not ok:
+                  bad.append((name, sz))
+          print("frame bermasalah:", bad if bad else "tidak ada")
+          raise SystemExit(1 if bad else 0)
+          EOF
+      - name: Decode narasi (base64)
+        run: |
+          base64 -d assets/narration.mp3.b64 > narration.mp3
+          ls -la narration.mp3
+      - name: Encode + mux narasi
+        run: |
+          ffmpeg -v error -framerate 30 -i frames-gh/f%04d.jpg -vf scale=720:1280:lanczos -c:v libx264 -crf 17 silent-gh.mp4
+          ffmpeg -v error -y -i silent-gh.mp4 -i narration.mp3 -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -shortest "fakta-sehari-hari-01-${{ inputs.label }}.mp4"
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 "fakta-sehari-hari-01-${{ inputs.label }}.mp4"
+          ls -la "fakta-sehari-hari-01-${{ inputs.label }}.mp4"
+      - name: Upload video final
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ inputs.label }}
+          path: fakta-sehari-hari-01-${{ inputs.label }}.mp4
+          retention-days: 7
+          if-no-files-found: error
