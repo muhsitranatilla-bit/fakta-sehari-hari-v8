@@ -1,0 +1,35 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Ignore the output video from Git but not videos you import into src/.
+out
+
+# Render outputs (frames + logs + video final) — jangan commit.
+# narration.mp3 (narasi) dan public/*.mp4 (aset template) TIDAK di-ignore:
+# narasi dibutuhkan job assemble di GitHub Actions.
+frames/
+frames-v2/
+frames-gh/
+render-logs/
+render-logs-v2/
+render-logs-gh/
+remotion-tmp/
+silent.mp4
+silent-gh.mp4
+fakta-sehari-hari-01-*.mp4
+
+# Artefak QA/tes lokal — tidak dibutuhkan untuk render.
+gesture-tests/
+qa/
+qa-v2/
+stills/
+verify-v2/
+demo.gif
+
+gesture-tests-pareidolia/
+
+frames-pareidolia/
+render-logs-pareidolia/
+render-logs-pareidolia-nohup.log

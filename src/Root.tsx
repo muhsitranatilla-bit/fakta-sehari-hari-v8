@@ -1,0 +1,111 @@
+import { Composition, staticFile } from "remotion";
+import { Scene, myCompSchema } from "./Scene";
+import { getMediaMetadata } from "./helpers/get-media-metadata";
+import { BridgeShort, BRIDGE_FRAMES } from "./videos/bridge/Bridge";
+import { SungkanShort, SUNGKAN_FRAMES } from "./videos/sungkan/Sungkan";
+import { PareidoliaShort, PAREIDOLIA_FRAMES } from "./videos/pareidolia/Pareidolia";
+import { TidurShort, TIDUR_FRAMES } from "./videos/tidur/Tidur";
+import { MenguapShort, MENGUAP_FRAMES } from "./videos/menguap/Menguap";
+import { AirJam6Short, AIRJAM6_FRAMES } from "./videos/air-jam-6/AirJam6";
+
+// Welcome to the Remotion Three Starter Kit!
+// Two compositions have been created, showing how to use
+// the `ThreeCanvas` component and the `useVideoTexture` hook.
+
+// You can play around with the example or delete everything inside the canvas.
+
+// Remotion Docs:
+// https://remotion.dev/docs
+
+// @remotion/three Docs:
+// https://remotion.dev/docs/three
+
+// React Three Fiber Docs:
+// https://docs.pmnd.rs/react-three-fiber/getting-started/introduction
+
+export const RemotionRoot: React.FC = () => {
+  return (
+    <>
+      <Composition
+        id="Scene"
+        component={Scene}
+        fps={30}
+        durationInFrames={300}
+        width={1280}
+        height={720}
+        schema={myCompSchema}
+        defaultProps={{
+          deviceType: "phone",
+          phoneColor: "rgb(110, 152, 191)" as const,
+          baseScale: 1,
+          mediaMetadata: null,
+          videoSrc: null,
+        }}
+        calculateMetadata={async ({ props }) => {
+          const videoSrc =
+            props.deviceType === "phone"
+              ? staticFile("phone.mp4")
+              : staticFile("tablet.mp4");
+
+          const mediaMetadata = await getMediaMetadata(videoSrc);
+
+          return {
+            props: {
+              ...props,
+              mediaMetadata,
+              videoSrc,
+            },
+          };
+        }}
+      />
+      <Composition
+        id="BridgeShort"
+        component={BridgeShort}
+        fps={30}
+        durationInFrames={BRIDGE_FRAMES}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="SungkanShort"
+        component={SungkanShort}
+        fps={30}
+        durationInFrames={SUNGKAN_FRAMES}
+        width={720}
+        height={1280}
+      />
+      <Composition
+        id="TidurShort"
+        component={TidurShort}
+        fps={30}
+        durationInFrames={TIDUR_FRAMES}
+        width={720}
+        height={1280}
+      />
+      <Composition
+        id="MenguapShort"
+        component={MenguapShort}
+        fps={30}
+        durationInFrames={MENGUAP_FRAMES}
+        width={720}
+        height={1280}
+      />
+      <Composition
+        id="AirJam6Short"
+        component={AirJam6Short}
+        fps={30}
+        durationInFrames={AIRJAM6_FRAMES}
+        width={720}
+        height={1280}
+      />
+      <Composition
+        id="PareidoliaShort"
+        component={PareidoliaShort}
+        fps={30}
+        durationInFrames={PAREIDOLIA_FRAMES}
+        width={720}
+        height={1280}
+      />
+    </>
+  );
+};
