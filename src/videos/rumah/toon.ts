@@ -653,12 +653,12 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     p.stroke(curve(a.pts[0], a.pts[1], a.pts[2]), 5.2 * u, armCol);
     const [hx, hy] = a.pts[2];
     if (a.hand === "point" || a.hand === "palm") {
-      p.ell(hx, hy, 8 * u, 7 * u, skin, 3 * u); // skin fist, ink rim
+      p.ell(hx, hy, 11 * u, 9.5 * u, skin, 3.4 * u); // skin fist, ink rim (diperbesar: tangan menunjuk terbaca)
       if (a.hand === "point" && a.dir) {
-        p.stroke([[hx, hy], [hx + a.dir[0] * 15 * u, hy + a.dir[1] * 15 * u]], 3 * u);
+        p.stroke([[hx, hy], [hx + a.dir[0] * 23 * u, hy + a.dir[1] * 23 * u]], 4.6 * u);
       } else {
         for (const d of [-0.45, 0, 0.45]) {
-          p.stroke([[hx, hy - 3 * u], [hx + Math.sin(d) * 13 * u, hy - 3 * u - Math.cos(d) * 13 * u]], 2.6 * u);
+          p.stroke([[hx, hy - 4 * u], [hx + Math.sin(d) * 18 * u, hy - 4 * u - Math.cos(d) * 18 * u]], 3.4 * u);
         }
       }
     } else p.dot(hx, hy, 5.5 * u);

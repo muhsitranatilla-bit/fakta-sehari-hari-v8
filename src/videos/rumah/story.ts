@@ -39,19 +39,27 @@ export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? S
 export const layersAt = (f: number): { id: number; alpha: number }[] => [{ id: shotAt(f).id, alpha: 1 }];
 
 // ---------------- overlay HTML ala Harinesia ----------------
-export type Label = { text: string; x: number; y: number; pointer: number; px?: number; at: number };
+export type Label = { text: string; x: number; y: number; tx: number; ty: number; at: number; until: number };
 export type Overlay = { labels?: Label[]; cta?: boolean; sequence?: boolean };
+// Label v2 (perbaikan audit 2026-12-23): koordinat px frame 720x1280,
+// (x,y)=kiri-atas pill, (tx,ty)=titik sasaran pointer yang HARUS mendarat
+// di objeknya. Timing mengikuti kata narasi words.json: label pop saat
+// katanya disebut, hilang saat beat berganti (tidak telat/basi).
 export const OVERLAYS: Record<number, Overlay> = {
-  1: { labels: [{ text: "TANAH KOSONG", x: 42, y: 18, pointer: 345, px: 110, at: 8 }] },
+  // TANAH KOSONG hanya sebelum rumah pop-up muncul (f39 "jadi rumah"),
+  // pointer ke tanah kosong tapak, bukan ke genteng pop-up.
+  1: { labels: [{ text: "TANAH KOSONG", x: 330, y: 150, tx: 445, ty: 765, at: 4, until: 39 }] },
   2: { labels: [
-    { text: "2. RANGKA", x: 60, y: 4, pointer: 430, px: 70, at: 427 },
-    { text: "1. FONDASI", x: 44, y: 56, pointer: 150, px: 80, at: 222 },
+    { text: "1. FONDASI", x: 350, y: 470, tx: 560, ty: 825, at: 222, until: 370 },
+    { text: "2. RANGKA", x: 380, y: 130, tx: 580, ty: 545, at: 370, until: 454 },
   ] },
   3: { labels: [
-    { text: "4. ATAP", x: 64, y: 4, pointer: 200, px: 60, at: 577 },
-    { text: "3. DINDING", x: 50, y: 36, pointer: 100, px: 80, at: 475 },
+    { text: "3. DINDING", x: 390, y: 290, tx: 540, ty: 700, at: 475, until: 565 },
+    { text: "4. ATAP", x: 430, y: 140, tx: 540, ty: 500, at: 577, until: 701 },
   ] },
-  4: { labels: [{ text: "5. FINISHING", x: 62, y: 4, pointer: 260, px: 95, at: 712 }] },
+  // 5. FINISHING tidak lagi muncul di awal S4: pop saat "dinding dicat"
+  // (f859), setelah pipa/kabel/lantai disebut satu-satu.
+  4: { labels: [{ text: "5. FINISHING", x: 400, y: 150, tx: 540, ty: 760, at: 859, until: 967 }] },
   5: { cta: true, sequence: true },
 };
 /** Subtitle 1 baris timing asli per frasa dari words.json, kata kunci kuning. */

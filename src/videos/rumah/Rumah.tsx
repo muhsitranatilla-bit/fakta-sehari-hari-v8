@@ -15,7 +15,8 @@ import { World } from "./world";
 import { InkPass, noInkFallback } from "./ink";
 import { LensBlur, GrainEffect } from "./lensblur";
 import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "./grade";
-import { TOTAL, SHOTS, layersAt, dofAt, OVERLAYS, Label, subAt } from "./story";
+import { TOTAL, SHOTS, layersAt, dofAt, OVERLAYS, Label, subAt, Sub } from "./story";
+import { SubtitleChunk, PillLabel, useFontFakta, FONT_TEKS } from "../../fakta/teks";
 
 export const RUMAH_FRAMES = TOTAL;
 
@@ -33,51 +34,57 @@ const makeBloom = () => {
 const fwd = new THREE.Vector3(), fpt = new THREE.Vector3();
 
 // ---------------- HTML overlays (720x1280 space) ----------------
-const SUB_SHADOW = "0 2px 0 #0F2A44, 2px 0 0 #0F2A44, -2px 0 0 #0F2A44, 0 -2px 0 #0F2A44, 2px 2px 0 #0F2A44, -2px -2px 0 #0F2A44, 2px -2px 0 #0F2A44, -2px 2px 0 #0F2A44, 0 4px 10px rgba(0,0,0,0.45)";
-const Subtitle: React.FC<{ sub: string; subKey: string }> = ({ sub, subKey }) => {
-  const i = sub.indexOf(subKey);
-  const before = i >= 0 ? sub.slice(0, i) : sub, key = i >= 0 ? subKey : "", after = i >= 0 ? sub.slice(i + subKey.length) : "";
-  return (
-    <div style={{ position: "absolute", left: 20, right: 20, bottom: 54, textAlign: "center",
-      fontFamily: "Arial, Helvetica, sans-serif", fontSize: 32, fontWeight: 900, lineHeight: 1.15, whiteSpace: "nowrap",
-      color: "#FFFFFF", textShadow: SUB_SHADOW }}>
-      {before}<span style={{ color: "#FFC53D" }}>{key}</span>{after}
-    </div>
-  );
-};
+// v2 perbaikan audit: subtitle chunk library (zona aman Shorts, tepi
+// bawah <=1000px), pill label library dengan pointer ke titik sasaran
+// eksplisit, font Poppins/Noto Display (bukan Arial lagi).
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const easeOutBack = (u: number, s = 1.2) => { const x = clamp01(u), c1 = s, c3 = c1 + 1; return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2; };
 const pop = (f: number, start: number, dur = 8) => easeOutBack((f - start) / dur);
 
-/** white pill + dotted pointer line down to the object (pop-in di awal adegan) */
-const NameLabel: React.FC<{ label: Label; f: number; start: number }> = ({ label, f, start }) => (
-  <div style={{ position: "absolute", left: `${label.x}%`, top: `${label.y}%`,
-    transform: `scale(${pop(f, start, 8)})`, transformOrigin: "50% 0" }}>
-    <div style={{ display: "inline-block", background: "#FFFFFF", color: "#0F2A44",
-      fontFamily: "Arial, Helvetica, sans-serif", fontSize: 30, fontWeight: 900,
-      padding: "10px 22px", borderRadius: 999, boxShadow: "0 3px 10px rgba(0,0,0,0.35)" }}>{label.text}</div>
-    <div style={{ marginLeft: label.px ?? 52, width: 0, height: label.pointer, borderLeft: "3px dotted #FFFFFF",
-      filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.6))" }} />
+/** Pecah frasa subtitle lama jadi chunk 2-3 kata mengikuti timing frasa
+ *  aslinya (narasi/timing kata tidak berubah); keyword kuning di chunk
+ *  yang memuat kata kuncinya. */
+const chunkAt = (sub: Sub, f: number): { kata: string[]; keyword: number; pop: number } => {
+  const words = sub.text.replace(/[.,!?:]/g, "").split(" ").filter(Boolean);
+  const chunks: string[][] = [];
+  for (let i = 0; i < words.length;) {
+    const sisa = words.length - i;
+    const n = sisa === 4 ? 2 : Math.min(3, sisa); // hindari chunk 4 kata / 1 kata
+    chunks.push(words.slice(i, i + n));
+    i += n;
+  }
+  const total = Math.max(1, sub.b - sub.a);
+  const idx = Math.min(chunks.length - 1, Math.floor(((f - sub.a) / total) * chunks.length));
+  const kata = chunks[idx];
+  const keyWords = sub.key.toLowerCase().split(" ");
+  const keyword = kata.findIndex((w) => keyWords.includes(w.toLowerCase()));
+  const chunkStart = sub.a + (idx * total) / chunks.length;
+  return { kata, keyword, pop: clamp01((f - chunkStart) / 4) };
+};
+
+const NameLabel: React.FC<{ label: Label; f: number }> = ({ label, f }) => (
+  <div style={{ position: "absolute", inset: 0, transform: `scale(${pop(f, label.at, 8)})`, transformOrigin: `${label.tx}px ${label.ty}px` }}>
+    <PillLabel teks={label.text} x={label.x} y={label.y} keX={label.tx} keY={label.ty} warna="#f2762e" />
   </div>
 );
 
-/** Strip urutan bangun S5: 1 FONDASI -> 2 RANGKA -> 3 DINDING -> 4 ATAP -> 5 FINISHING,
- *  chip pop satu-satu mengikuti narasi urutan (f1060+). */
+/** Strip urutan bangun S5: chip pop mengikuti narasi urutan (f1055+).
+ *  Digeser ke bawah UI atas Shorts (y>=110). */
 const Sequence: React.FC<{ f: number }> = ({ f }) => {
   const steps = ["1 FONDASI", "2 RANGKA", "3 DINDING", "4 ATAP", "5 FINISHING"];
   const at = [1055, 1088, 1110, 1130, 1158];
   return (
-    <div style={{ position: "absolute", left: 14, right: 14, top: 52, display: "flex",
+    <div style={{ position: "absolute", left: 14, right: 110, top: 122, display: "flex",
       alignItems: "center", justifyContent: "center", gap: 4 }}>
       {steps.map((st, i) => (
         <React.Fragment key={st}>
-          {i > 0 ? <div style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: 18,
-            fontWeight: 900, color: "#FFFFFF", textShadow: "0 2px 0 #0F2A44, 0 3px 8px rgba(0,0,0,0.4)",
+          {i > 0 ? <div style={{ fontFamily: FONT_TEKS, fontSize: 17,
+            fontWeight: 700, color: "#FFFFFF", textShadow: "0 2px 0 #0F2A44, 0 3px 8px rgba(0,0,0,0.4)",
             opacity: clamp01((f - at[i]) / 6) }}>{"\u2192"}</div> : null}
           <div style={{ background: i === 4 ? "#FF8A00" : "#FFFFFF", color: i === 4 ? "#FFFFFF" : "#0F2A44",
-            fontFamily: "Arial, Helvetica, sans-serif", fontSize: 18, fontWeight: 900,
-            padding: "8px 9px", borderRadius: 999, whiteSpace: "nowrap",
-            boxShadow: "0 3px 10px rgba(0,0,0,0.35)",
+            fontFamily: FONT_TEKS, fontSize: 16, fontWeight: 700,
+            padding: "7px 8px", borderRadius: 999, whiteSpace: "nowrap",
+            border: "3px solid #1c1a17", boxShadow: "0 3px 0 #1c1a17",
             transform: `scale(${pop(f, at[i], 9)})` }}>{st}</div>
         </React.Fragment>
       ))}
@@ -85,29 +92,32 @@ const Sequence: React.FC<{ f: number }> = ({ f }) => {
   );
 };
 const CtaPanel: React.FC<{ f: number }> = ({ f }) => f < 1258 ? null : (
-  <div style={{ position: "absolute", left: 336, right: 32, top: 796,
+  <div style={{ position: "absolute", left: 290, right: 125, top: 690,
     transform: `scale(${pop(f, 1258, 10)})`, transformOrigin: "50% 100%",
-    background: "#FF8A00", borderRadius: 26, padding: "26px 16px 24px",
-    display: "flex", flexDirection: "column", alignItems: "center", boxShadow: "0 6px 24px rgba(0,0,0,0.3)" }}>
-    <div style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: 36, fontWeight: 900,
+    background: "#FF8A00", borderRadius: 26, padding: "24px 14px 22px",
+    border: "4px solid #1c1a17",
+    display: "flex", flexDirection: "column", alignItems: "center", boxShadow: "0 6px 0 #1c1a17" }}>
+    <div style={{ fontFamily: FONT_TEKS, fontSize: 32, fontWeight: 700,
       color: "#FFFFFF", textAlign: "center", lineHeight: 1.15 }}>Follow Fakta Sehari-hari</div>
-    <div style={{ marginTop: 20, background: "#FFFFFF", color: "#FF8A00",
-      fontFamily: "Arial, Helvetica, sans-serif", fontSize: 30, fontWeight: 900,
-      padding: "10px 30px", borderRadius: 999,
+    <div style={{ marginTop: 18, background: "#FFFFFF", color: "#FF8A00",
+      fontFamily: FONT_TEKS, fontSize: 27, fontWeight: 700,
+      padding: "9px 28px", borderRadius: 999,
       transform: `scale(${1 + 0.03 * Math.sin((2 * Math.PI * (f - 1235)) / 45)})` }}>SUBSCRIBE</div>
   </div>
 );
 
 const Overlays: React.FC<{ id: number; f: number }> = ({ id, f }) => {
+  useFontFakta();
   const o = OVERLAYS[id];
   if (!o) return null;
   const sub = subAt(f);
+  const chunk = sub ? chunkAt(sub, f) : null;
   return (
     <>
-      {(o.labels ?? []).filter((l) => f >= l.at).map((l) => <NameLabel key={l.text} label={l} f={f} start={l.at} />)}
+      {(o.labels ?? []).filter((l) => f >= l.at && f < l.until).map((l) => <NameLabel key={l.text} label={l} f={f} />)}
       {o.sequence ? <Sequence f={f} /> : null}
       {o.cta ? <CtaPanel f={f} /> : null}
-      {sub ? <Subtitle sub={sub.text} subKey={sub.key} /> : null}
+      {chunk ? <SubtitleChunk kata={chunk.kata} keyword={chunk.keyword} ukuran={38} bawah={992} pop={chunk.pop} /> : null}
     </>
   );
 };

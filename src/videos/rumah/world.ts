@@ -6,7 +6,7 @@
 // Semua prop dari kode (Box/Cylinder/Sphere/Cone + Batch + lam + ctex).
 import * as THREE from "three";
 import { Batch, boxGeo, quad, tri, V, lam } from "./build";
-import { ctex, grassHD, brick, roof, beamHD } from "./paint";
+import { ctex, grassHD, brick, roofHD, beamHD } from "./paint";
 import { LIGHTS, LOOK } from "./lights";
 import { TONE, CHAR, untone } from "./shade";
 import { NOINK } from "./ink";
@@ -94,6 +94,11 @@ export class World {
   private paintG = new THREE.Group(); // S4 sapuan cat melebar
   private rollerG = new THREE.Group(); // S4 rol cat naik-turun
   private lampGlow: THREE.Mesh | null = null; // S4 lampu teras berdenyut
+  // S4 finishing berurutan mengikuti narasi (tidak jadi duluan):
+  private pipeG = new THREE.Group(); // pipa air f701
+  private cableG = new THREE.Group(); // kabel + lampu f755
+  private floorG = new THREE.Group(); // lantai/teras f802
+  private doorG = new THREE.Group(); // pintu + jendela terakhir f894
   private hemi: THREE.HemisphereLight; private sun: THREE.DirectionalLight; private fill: THREE.DirectionalLight;
   private sky: THREE.Mesh; private skyMat: THREE.ShaderMaterial;
   private fog = new THREE.Fog("#d8eafb", 16, 55);
@@ -132,7 +137,7 @@ export class World {
     M.grass = lam("rmGrass", () => ({ map: grassHD() }));
     M.dirt = lam("rmDirtM", () => ({ map: dirtTex() }));
     M.brick = lam("rmBrick", () => ({ map: brick() }));
-    M.roof = lam("rmRoof", () => ({ map: roof("#C46A35") }));
+    M.roof = lam("rmRoof", () => ({ map: roofHD("#C46A35") }));
     M.wood = lam("rmWood", () => ({ map: beamHD() }));
     M.tile = lam("rmTileM", () => ({ map: tileTex() }));
     M.cement = lam("rmCementM", () => ({ map: cementTex() }));
@@ -145,7 +150,7 @@ export class World {
     lamC("pipeBlue", "#3F8FD2"); lamC("cable", "#2B2B33"); lamC("steel", "#8D949C");
     lamC("red", "#D23B3B"); lamC("pink", "#F2A7C3"); lamC("purple", "#7B5AC9");
     lamC("fencePanel", "#F2E3BC"); lamC("farCream", "#F5E9D0"); lamC("farPink", "#F2C9D4");
-    lamC("farBlue", "#BFD9EE"); lamC("roofFar", "#A85A28"); lamC("stone", "#B9B0A0"); lamC("garden", "#5E9C48"); lamC("interior", "#4A3428");
+    lamC("farBlue", "#BFD9EE"); lamC("roofFar", "#A85A28"); lamC("stone", "#B9B0A0"); M.garden = lam("rmGarden", () => ({ map: grassHD(), color: "#8FB573" })); lamC("interior", "#4A3428");
 
     // ================= props bersama =================
     const tree = (b: B, tx: number, tz: number, s: number) => {
@@ -176,7 +181,10 @@ export class World {
     const wheelbarrow = (b: B, x: number, z: number) => {
       box(b, M.orange, x - 0.34, 0.34, z - 0.24, x + 0.34, 0.52, z + 0.24);
       sph(b, M.sand, x, 0.52, z, 0.3, 0.13, 0.2);
-      cyl(b, M.cable, x - 0.42, 0.17, z, 0.17, 0.07, Math.PI / 2);
+      cyl(b, M.cable, x - 0.3, 0.17, z, 0.17, 0.07, Math.PI / 2);
+      cyl(b, M.steel, x - 0.3, 0.17, z, 0.055, 0.1, Math.PI / 2);
+      beam(b, M.steel, x - 0.3, 0.17, z - 0.12, x - 0.3, 0.17, z + 0.12, 0.04);
+      beam(b, M.steel, x - 0.3, 0.2, z, x - 0.12, 0.4, z, 0.04);
       beam(b, M.wood, x + 0.3, 0.42, z - 0.18, x + 0.72, 0.5, z - 0.24, 0.045);
       beam(b, M.wood, x + 0.3, 0.42, z + 0.18, x + 0.72, 0.5, z + 0.24, 0.045);
       beam(b, M.steel, x + 0.24, 0.36, z - 0.15, x + 0.3, 0, z - 0.15, 0.04);
@@ -237,7 +245,7 @@ export class World {
       brickStack(b2, 1.58, -1.18);
       cone(b2, M.sand, 1.78, 0.3, -2.05, 0.48, 0.6);
       cementSacks(b2, -1.32, -1.35);
-      wheelbarrow(b2, 0.74, 0.78);
+      wheelbarrow(b2, 0.62, 0.5);
       bucket(b2, -1.02, -0.35, M.blue); bucket(b2, 1.62, -0.85, M.red);
       shovel(b2, 1.58, -1.25);
       planks(b2, -1.28, 0.35);
@@ -398,6 +406,7 @@ export class World {
     {
       const g = new THREE.Group(); const b = new Batch();
       foundation(b);
+      frame(b); // rangka dari S2 tetap berdiri; dinding naik di antaranya
       const wb = new Batch();
       box(wb, M.interior, HX0 + 0.08, 0.3, HZb + 0.1, HX1 - 0.08, WALL_H - 0.05, HZf - 0.14);
       walls(wb, M.brick, M.brick);
@@ -458,16 +467,19 @@ export class World {
       box(b, M.paintCream, HX1 - 0.075, 0.3, HZb, HX1 - 0.055, WALL_H, HZf);
       b.add(tri(V(HX1 + 0.02, WALL_H, HZf), V(HX1 + 0.02, WALL_H, HZb), V(HX1 + 0.02, RIDGE_Y - 0.06, RIDGE_Z)), M.paintCream);
       roofTiles(b);
-      doorWindow(b, false);
-      terrace(b);
-      // pipa air biru vertikal + horizontal di dinding kanan
-      cyl(b, M.pipeBlue, 1.32, 0.85, HZf + 0.14, 0.045, 1.5);
-      cyl(b, M.pipeBlue, 1.05, 0.32, HZf + 0.14, 0.045, 0.6, 0, 0, Math.PI / 2);
-      cyl(b, M.red, 1.32, 1.45, HZf + 0.18, 0.07, 0.06, Math.PI / 2);
-      // kabel listrik hitam + lampu teras
-      beam(b, M.cable, 0.55, 1.78, HZf + 0.12, 0.55, 1.35, HZf + 0.12, 0.035);
-      beam(b, M.cable, 0.55, 1.78, HZf + 0.12, 1.32, 1.78, HZf + 0.12, 0.035);
-      sph(b, M.yellow, 0.55, 1.28, HZf + 0.16, 0.07, 0.09, 0.07);
+      // finishing muncul berurutan sesuai kata narasi, bukan jadi duluan:
+      const doorB = new Batch(); doorWindow(doorB, false); doorB.build(this.doorG); g.add(this.doorG);
+      const floorB = new Batch(); terrace(floorB); floorB.build(this.floorG); g.add(this.floorG);
+      const pipeB = new Batch();
+      cyl(pipeB, M.pipeBlue, 1.32, 0.85, HZf + 0.14, 0.045, 1.5);
+      cyl(pipeB, M.pipeBlue, 1.05, 0.32, HZf + 0.14, 0.045, 0.6, 0, 0, Math.PI / 2);
+      cyl(pipeB, M.red, 1.32, 1.45, HZf + 0.18, 0.07, 0.06, Math.PI / 2);
+      pipeB.build(this.pipeG); g.add(this.pipeG);
+      const cableB = new Batch();
+      beam(cableB, M.cable, 0.55, 1.78, HZf + 0.12, 0.55, 1.35, HZf + 0.12, 0.035);
+      beam(cableB, M.cable, 0.55, 1.78, HZf + 0.12, 1.32, 1.78, HZf + 0.12, 0.035);
+      sph(cableB, M.yellow, 0.55, 1.28, HZf + 0.16, 0.07, 0.09, 0.07);
+      cableB.build(this.cableG); g.add(this.cableG);
       // rol cat bertiang (grup terpisah, naik-turun saat "dicat") + kaleng cat
       const rolb = new Batch();
       beam(rolb, M.wood, 0.28, 0.05, HZf + 0.62, 0.4, 1.5, HZf + 0.14, 0.04);
@@ -496,11 +508,13 @@ export class World {
       // pagar putih rendah + bunga-bunga
       for (let x = -1.9; x <= 2.5; x += 0.34) {
         if (x > 0.55 && x < 1.35) continue; // celah gerbang
-        box(b, M.white, x - 0.05, 0.02, 0.98, x + 0.05, 0.44, 1.04);
-        cone(b, M.white, x, 0.49, 1.01, 0.075, 0.12);
+        if (x > -1.05 && x < -0.2) continue; // celah depan Si: sepatu terlihat
+        box(b, M.white, x - 0.05, 0.02, 0.98, x + 0.05, 0.3, 1.04);
+        cone(b, M.white, x, 0.35, 1.01, 0.075, 0.12);
       }
-      box(b, M.white, -1.95, 0.26, 0.99, 0.55, 0.33, 1.03);
-      box(b, M.white, 1.35, 0.26, 0.99, 2.55, 0.33, 1.03);
+      box(b, M.white, -1.95, 0.18, 0.99, -1.05, 0.24, 1.03);
+      box(b, M.white, -0.2, 0.18, 0.99, 0.55, 0.24, 1.03);
+      box(b, M.white, 1.35, 0.18, 0.99, 2.55, 0.24, 1.03);
       const flowerCols = [M.red, M.pink, M.yellow, M.purple, M.orange];
       let fi = 0;
       for (const [fx, fz] of [[-0.75, -0.55], [-0.35, -0.45], [1.65, -0.5], [2.0, -0.65], [-1.5, 0.9], [2.25, 0.85], [-1.15, -0.7], [1.9, 0.15]] as const) {
@@ -529,7 +543,7 @@ export class World {
     const t = f / FPS;
     for (let i = 1; i <= 5; i++) if (this.groups[i]) this.groups[i].visible = i === id;
     this.proyek.visible = id !== 5;
-    this.rain.visible = id === 3;
+    this.rain.visible = id === 3 && f >= 628; // hujan hanya saat disebut
     if (id === 3) this.rain.position.y = -(((f - 454) * 0.14) % 1.1);
     // rumah pop-up S1: pop memantul di "jadi rumah" f39, menyusut di "Pertama" f145
     if (id === 1) {
@@ -550,14 +564,22 @@ export class World {
     // S3: dinding naik "dinding" f475 -> "lalu" f554; atap turun "rangka atap" f565 -> "genteng" f628
     if (id === 3) {
       this.wallG.position.y = -1.8 * (1 - smooth((f - 475) / 79));
-      this.roofG.position.y = 0.85 * (1 - easeOutBack((f - 565) / 70, 1.1));
+      // atap TIDAK melayang sebelum disebut: baru turun saat "rangka atap"
+      // (f565), mendarat tanpa overshoot saat "genteng" (f628).
+      this.roofG.visible = f >= 565;
+      this.roofG.position.y = 0.4 * (1 - smooth((f - 565) / 63));
     }
     // S4: sapuan cat melebar + rol naik-turun "dicat" f859 -> "pintu" f894; lampu berdenyut
     if (id === 4) {
       this.paintG.scale.x = Math.max(0.001, smooth((f - 855) / 45));
       const env = smooth((f - 855) / 10) * (1 - smooth((f - 900) / 15));
       this.rollerG.position.y = 0.14 * Math.sin((2 * Math.PI * (f - 855)) / 18) * env;
-      if (this.lampGlow) { const p = 1 + 0.25 * Math.sin((2 * Math.PI * f) / 40); this.lampGlow.scale.setScalar(p); }
+      this.pipeG.visible = f >= 701;
+      this.cableG.visible = f >= 755;
+      this.floorG.visible = f >= 802;
+      this.doorG.visible = f >= 894;
+      this.rollerG.visible = f >= 845;
+      if (this.lampGlow) { this.lampGlow.visible = f >= 755; const p = 1 + 0.25 * Math.sin((2 * Math.PI * f) / 40); this.lampGlow.scale.setScalar(p); }
     }
     // ---- camera ----
     const c = camAt(id, f);
