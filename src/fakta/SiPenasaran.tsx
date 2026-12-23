@@ -1,0 +1,284 @@
+// Si Penasaran chibi v2 — library bersama Fakta Sehari-hari (src/fakta/).
+// Parametrik: pose, ekspresi, varian, warna baju, flip, dan objek kaca
+// pembesar semua lewat props, supaya dipakai ulang di semua video berikutnya
+// tanpa dibuat ulang. Proporsi: kepala 250/580 = 43% tinggi karakter,
+// chin menimpa bahu (tanpa leher), kaki pendek bersepatu (bukan lidi).
+import React from "react";
+
+export type Ekspresi = "senyum" | "penasaran" | "kaget" | "ngantuk";
+export type Pose = "sapa" | "tunjuk" | "kaca" | "menguap" | "diam";
+export type Varian = "si" | "teman";
+
+const INK = "#26221f";
+const KULIT = "#f6c48f";
+const KULIT_GELAP = "#e8a96b";
+
+const Mata: React.FC<{ ekspresi: Ekspresi }> = ({ ekspresi }) => {
+  if (ekspresi === "ngantuk") {
+    return (
+      <g stroke={INK} strokeWidth={9} strokeLinecap="round" fill="none">
+        <path d="M118 182 Q150 200 182 182" />
+        <path d="M238 182 Q270 200 302 182" />
+      </g>
+    );
+  }
+  const pupilR = ekspresi === "kaget" ? 11 : 15;
+  const geser = ekspresi === "penasaran" ? 8 : 0;
+  return (
+    <g>
+      {[150, 270].map((cx) => (
+        <g key={cx}>
+          <ellipse cx={cx} cy={178} rx={36} ry={44} fill="#fff" stroke={INK} strokeWidth={7} />
+          <circle cx={cx + geser} cy={186} r={pupilR} fill={INK} />
+          <circle cx={cx + geser + 5} cy={178} r={5} fill="#fff" />
+        </g>
+      ))}
+    </g>
+  );
+};
+
+const Alis: React.FC<{ ekspresi: Ekspresi }> = ({ ekspresi }) => {
+  const y = ekspresi === "kaget" ? 112 : 122;
+  const kiriY = ekspresi === "penasaran" ? y - 14 : y;
+  return (
+    <g stroke={INK} strokeWidth={10} strokeLinecap="round" fill="none">
+      <path d={`M116 ${kiriY + 6} Q150 ${kiriY - 12} 184 ${kiriY + 4}`} />
+      <path d={`M236 ${y + 4} Q270 ${y - 12} 304 ${y + 6}`} />
+    </g>
+  );
+};
+
+const Mulut: React.FC<{ ekspresi: Ekspresi }> = ({ ekspresi }) => {
+  if (ekspresi === "kaget")
+    return <ellipse cx={210} cy={248} rx={17} ry={23} fill="#8a3b2e" stroke={INK} strokeWidth={6} />;
+  if (ekspresi === "ngantuk")
+    return <ellipse cx={210} cy={250} rx={22} ry={26} fill="#8a3b2e" stroke={INK} strokeWidth={6} />;
+  if (ekspresi === "penasaran")
+    return (
+      <g>
+        <path d="M186 248 Q212 264 238 244" stroke={INK} strokeWidth={8} strokeLinecap="round" fill="none" />
+      </g>
+    );
+  // senyum bergigi
+  return (
+    <g>
+      <path d="M168 238 Q210 282 252 238 Q210 254 168 238 Z" fill="#fff" stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+      <path d="M210 248 L210 262" stroke={INK} strokeWidth={4} />
+    </g>
+  );
+};
+
+/** Tangan: telapak + jari, digambar paling atas saat memegang benda. */
+const Tangan: React.FC<{
+  x: number; y: number; putar?: number; mode?: "terbuka" | "tunjuk" | "genggam" | "tutup";
+}> = ({ x, y, putar = 0, mode = "terbuka" }) => (
+  <g transform={`translate(${x} ${y}) rotate(${putar})`}>
+    {mode === "tunjuk" && (
+      <rect x={8} y={-9} width={44} height={17} rx={8} fill={KULIT} stroke={INK} strokeWidth={6} />
+    )}
+    {mode === "terbuka" &&
+      [-24, -8, 8, 24].map((a) => (
+        <rect key={a} x={-7} y={-60} width={14} height={42} rx={7} fill={KULIT} stroke={INK} strokeWidth={5}
+          transform={`rotate(${a} 0 -12)`} />
+      ))}
+    <circle r={mode === "tutup" ? 30 : 25} fill={KULIT} stroke={INK} strokeWidth={7} />
+    {mode === "genggam" && (
+      <g stroke={INK} strokeWidth={5} strokeLinecap="round">
+        <path d="M-16 -12 Q0 -4 16 -12" fill="none" />
+        <path d="M-18 2 Q0 10 18 2" fill="none" />
+      </g>
+    )}
+    {mode === "tutup" && (
+      <g stroke={INK} strokeWidth={5} strokeLinecap="round" fill="none">
+        <path d="M-20 -14 Q0 -6 20 -14" />
+        <path d="M-22 0 Q0 8 22 0" />
+        <path d="M-18 14 Q0 21 18 14" />
+      </g>
+    )}
+  </g>
+);
+
+/** Lengan beruas bahu-siku-pergelangan: lengan baju tebal + lengan bawah kulit. */
+const Lengan: React.FC<{
+  bahu: [number, number]; siku: [number, number]; tangan: [number, number];
+  warnaBaju: string; mode?: "terbuka" | "tunjuk" | "genggam" | "tutup"; putarTangan?: number;
+  tanpaTangan?: boolean;
+}> = ({ bahu, siku, tangan, warnaBaju, mode = "terbuka", putarTangan = 0, tanpaTangan }) => (
+  <g strokeLinecap="round" fill="none">
+    <path d={`M${bahu[0]} ${bahu[1]} L${siku[0]} ${siku[1]}`} stroke={INK} strokeWidth={52} />
+    <path d={`M${bahu[0]} ${bahu[1]} L${siku[0]} ${siku[1]}`} stroke={warnaBaju} strokeWidth={40} />
+    <path d={`M${siku[0]} ${siku[1]} L${tangan[0]} ${tangan[1]}`} stroke={INK} strokeWidth={40} />
+    <path d={`M${siku[0]} ${siku[1]} L${tangan[0]} ${tangan[1]}`} stroke={KULIT} strokeWidth={29} />
+    {!tanpaTangan && <Tangan x={tangan[0]} y={tangan[1]} mode={mode} putar={putarTangan} />}
+  </g>
+);
+
+/**
+ * Kaca pembesar sebagai alat: isi di dalam lensa adalah children yang
+ * diskalakan 1,7x dan di-clip lingkaran lensa — benar-benar memperbesar.
+ * Letakkan di atas objek yang diperiksa, bukan terangkat permanen.
+ */
+export const KacaPembesar: React.FC<{
+  cx: number; cy: number; r?: number; sudutGagang?: number; children?: React.ReactNode;
+}> = ({ cx, cy, r = 82, sudutGagang = 48, children }) => {
+  const id = React.useId().replace(/[^a-zA-Z0-9]/g, "");
+  const rad = (sudutGagang * Math.PI) / 180;
+  const hx = cx + Math.cos(rad) * (r + 58);
+  const hy = cy + Math.sin(rad) * (r + 58);
+  return (
+    <g>
+      <line x1={cx + Math.cos(rad) * r * 0.82} y1={cy + Math.sin(rad) * r * 0.82} x2={hx} y2={hy}
+        stroke={INK} strokeWidth={34} strokeLinecap="round" />
+      <line x1={cx + Math.cos(rad) * r * 0.82} y1={cy + Math.sin(rad) * r * 0.82} x2={hx} y2={hy}
+        stroke="#8a5a33" strokeWidth={23} strokeLinecap="round" />
+      <clipPath id={`lensa-${id}`}>
+        <circle cx={cx} cy={cy} r={r - 9} />
+      </clipPath>
+      <circle cx={cx} cy={cy} r={r - 9} fill="#eaf6ff" opacity={0.55} />
+      <g clipPath={`url(#lensa-${id})`}>
+        <g transform={`translate(${cx} ${cy}) scale(1.7) translate(${-cx} ${-cy})`}>{children}</g>
+        <path d={`M${cx - r * 0.55} ${cy - r * 0.25} Q${cx - r * 0.2} ${cy - r * 0.62} ${cx + r * 0.25} ${cy - r * 0.55}`}
+          stroke="#ffffff" strokeWidth={13} strokeLinecap="round" fill="none" opacity={0.75} />
+      </g>
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke={INK} strokeWidth={17} />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#f2a71b" strokeWidth={9} />
+    </g>
+  );
+};
+
+export interface SiPenasaranProps {
+  pose?: Pose;
+  ekspresi?: Ekspresi;
+  varian?: Varian;
+  /** warna baju; default batik biru Si / hijau teman */
+  warnaBaju?: string;
+  flip?: boolean;
+  /** objek yang diperiksa kaca pembesar (pose "kaca"), digambar membesar di lensa */
+  objekKaca?: React.ReactNode;
+  width?: number;
+}
+
+/** viewBox 420x580. Kepala 43% tinggi badan. */
+export const SiPenasaran: React.FC<SiPenasaranProps> = ({
+  pose = "diam", ekspresi, varian = "si", warnaBaju, flip = false, objekKaca, width = 420,
+}) => {
+  const baju = warnaBaju ?? (varian === "si" ? "#1d6fd1" : "#2e9e5b");
+  const eks: Ekspresi = ekspresi ?? (pose === "menguap" ? "ngantuk" : pose === "kaca" ? "penasaran" : "senyum");
+  const id = React.useId().replace(/[^a-zA-Z0-9]/g, "");
+
+  const lenganKiri = (() => {
+    switch (pose) {
+      case "menguap":
+        return <Lengan bahu={[118, 300]} siku={[86, 392]} tangan={[196, 252]} warnaBaju={baju} mode="tutup" />;
+      case "tunjuk":
+        return <Lengan bahu={[118, 300]} siku={[70, 372]} tangan={[104, 428]} warnaBaju={baju} mode="genggam" />;
+      default:
+        return <Lengan bahu={[118, 300]} siku={[76, 386]} tangan={[92, 458]} warnaBaju={baju} />;
+    }
+  })();
+
+  const lenganKanan = (() => {
+    switch (pose) {
+      case "sapa":
+        return <Lengan bahu={[302, 300]} siku={[372, 232]} tangan={[366, 108]} warnaBaju={baju} putarTangan={-12} />;
+      case "tunjuk":
+        return <Lengan bahu={[302, 300]} siku={[366, 292]} tangan={[398, 282]} warnaBaju={baju} mode="tunjuk" />;
+      case "kaca":
+        // tangan menggenggam gagang di (352,428); tangan digambar ulang di atas gagang
+        return <Lengan bahu={[302, 300]} siku={[356, 378]} tangan={[352, 428]} warnaBaju={baju} tanpaTangan />;
+      default:
+        return <Lengan bahu={[302, 300]} siku={[344, 386]} tangan={[328, 458]} warnaBaju={baju} />;
+    }
+  })();
+
+  return (
+    <svg viewBox="0 0 420 580" width={width} height={(width * 580) / 420}
+      style={{ transform: flip ? "scaleX(-1)" : undefined, overflow: "visible" }}>
+      <defs>
+        <clipPath id={`badan-${id}`}>
+          <path d="M112 292 Q210 252 308 292 L322 430 Q210 462 98 430 Z" />
+        </clipPath>
+      </defs>
+
+      {/* kaki pendek + sepatu */}
+      <g>
+        <rect x={146} y={424} width={52} height={96} rx={16} fill="#33415e" stroke={INK} strokeWidth={7} />
+        <rect x={222} y={424} width={52} height={96} rx={16} fill="#33415e" stroke={INK} strokeWidth={7} />
+        <ellipse cx={162} cy={532} rx={44} ry={21} fill="#e4572e" stroke={INK} strokeWidth={7} />
+        <ellipse cx={258} cy={532} rx={44} ry={21} fill="#e4572e" stroke={INK} strokeWidth={7} />
+        <path d="M120 532 Q162 520 204 532" stroke="#fff" strokeWidth={7} fill="none" />
+        <path d="M216 532 Q258 520 300 532" stroke="#fff" strokeWidth={7} fill="none" />
+      </g>
+
+      {/* lengan kiri di belakang badan bila pose menguap digambar ulang di depan wajah */}
+      {pose !== "menguap" && lenganKiri}
+
+      {/* torso pendek; bahu mulai di y=292, chin kepala sampai y=275 menimpanya */}
+      <path d="M112 292 Q210 252 308 292 L322 430 Q210 462 98 430 Z" fill={baju} stroke={INK} strokeWidth={8} strokeLinejoin="round" />
+      {varian === "si" && (
+        <g clipPath={`url(#badan-${id})`} fill="#9fd0ff" opacity={0.85}>
+          {[140, 210, 280].map((x) =>
+            [322, 372, 422].map((y) => (
+              <path key={`${x}-${y}`} d={`M${x} ${y - 17} L${x + 17} ${y} L${x} ${y + 17} L${x - 17} ${y} Z`} />
+            )),
+          )}
+        </g>
+      )}
+      {varian === "teman" && (
+        <g clipPath={`url(#badan-${id})`}>
+          <rect x={98} y={356} width={224} height={26} fill="#f6d743" />
+        </g>
+      )}
+      <path d="M178 272 L210 322 L242 272" fill="none" stroke={INK} strokeWidth={8} strokeLinejoin="round" />
+      {[348, 388, 424].map((y) => (
+        <circle key={y} cx={210} cy={y} r={7} fill="#123c6e" stroke={INK} strokeWidth={4} />
+      ))}
+
+      {lenganKanan}
+
+      {/* kaca pembesar di atas objek, tangan menggenggam gagang digambar terakhir */}
+      {pose === "kaca" && (
+        <>
+          <KacaPembesar cx={322} cy={318} r={80} sudutGagang={52}>{objekKaca}</KacaPembesar>
+          <Tangan x={352} y={428} mode="genggam" putar={52} />
+        </>
+      )}
+
+      {/* telinga + kepala besar */}
+      <circle cx={76} cy={196} r={27} fill={KULIT} stroke={INK} strokeWidth={7} />
+      <circle cx={344} cy={196} r={27} fill={KULIT} stroke={INK} strokeWidth={7} />
+      <ellipse cx={210} cy={150} rx={136} ry={126} fill={KULIT} stroke={INK} strokeWidth={8} />
+      <ellipse cx={108} cy={228} rx={24} ry={15} fill="#f2a18a" opacity={0.75} />
+      <ellipse cx={312} cy={228} rx={24} ry={15} fill="#f2a18a" opacity={0.75} />
+
+      {/* rambut: Si pendek rapi berponi; teman keriting sebagai pembeda */}
+      {varian === "si" ? (
+        <path d="M74 168 Q66 30 210 24 Q354 30 346 168 Q330 104 288 118 Q262 84 210 96 Q150 82 122 120 Q88 106 74 168 Z"
+          fill="#1c1a24" stroke={INK} strokeWidth={7} strokeLinejoin="round" />
+      ) : (
+        <g fill="#3a2417" stroke={INK} strokeWidth={6}>
+          {[118, 164, 210, 256, 302].map((cx, i) => (
+            <circle key={cx} cx={cx} cy={i % 2 ? 52 : 66} r={37} />
+          ))}
+          <path d="M78 150 Q90 70 210 66 Q330 70 342 150 L322 150 Q318 96 210 94 Q102 96 98 150 Z" />
+        </g>
+      )}
+
+      <Alis ekspresi={eks} />
+      <Mata ekspresi={eks} />
+      <path d="M210 196 Q222 214 208 224" stroke={KULIT_GELAP} strokeWidth={7} strokeLinecap="round" fill="none" />
+      <Mulut ekspresi={eks} />
+
+      {/* lengan menguap: tangan menutup mulut, paling atas */}
+      {pose === "menguap" && (
+        <>
+          {lenganKiri}
+          <g fontFamily="'Poppins', sans-serif" fontWeight={700} fill="#5b7fb8">
+            <text x={330} y={120} fontSize={44}>Z</text>
+            <text x={362} y={84} fontSize={58}>Z</text>
+          </g>
+        </>
+      )}
+    </svg>
+  );
+};
