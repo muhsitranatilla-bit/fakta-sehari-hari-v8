@@ -15,7 +15,7 @@
 //            naik, JamDinding jarum menit 1 putaran, TidurZzz Z melayang,
 //            HujanAwan hujan turun, Api jilat api, Matahari sinar berputar,
 //            Panah geser, Mata pupil melirik, Baterai = level isi 0-1,
-//            Pipa aliran mengalir.
+//            Pipa aliran mengalir, Motor roda berputar + kepulan knalpot.
 import React from "react";
 
 export interface IkonProps {
@@ -102,20 +102,52 @@ export const Ember: KomponenIkon = ({ size, warna = "#e4572e", warna2 = "#54b9e8
   </Ikon>
 );
 
+/**
+ * Pompa tangan dengan konteks air (audit 2026-12-23: gambar ulang —
+ * sebelumnya terbaca mesin tuas hijau). Corong menuang aliran air ke
+ * ember, riak + percikan + genangan. warna = badan pompa, warna2 = air.
+ * animasi 0-1: riak melebar + tetes percikan.
+ */
 export const PompaAir: KomponenIkon = ({ size, warna = "#2e9e5b", warna2 = AIR, animasi }) => {
-  const fase = animasi ?? 0.4;
+  const fase = animasi ?? 0.45;
   return (
     <Ikon size={size}>
-      {/* tuas panjang ke kanan atas */}
-      <GarisTebal d="M60 44 L100 16" warna={warna} tebal={9} />
-      <circle cx={102} cy={15} r={9} fill="#e4572e" {...garis} strokeWidth={5} />
-      {/* corong keluar ke kiri */}
-      <GarisTebal d="M56 58 L28 58 L28 76" warna={warna} tebal={11} />
-      {/* badan pompa + alas */}
-      <rect x={50} y={40} width={20} height={62} rx={6} fill={warna} {...garis} />
-      <circle cx={60} cy={42} r={11} fill={warna} {...garis} />
-      <rect x={36} y={100} width={48} height={12} rx={5} fill="#6e8ca3" {...garis} />
-      <Tetes cx={28} cy={88 + fase * 16} r={8} warna={warna2} opacity={1 - fase * 0.35} />
+      {/* genangan di tanah */}
+      <ellipse cx={60} cy={111} rx={50} ry={7.5} fill="#a8dcf5" {...garis} strokeWidth={4} />
+      <ellipse cx={38} cy={111} rx={16} ry={3.5} fill="#ffffff" opacity={0.65} />
+      {/* tuas panjang + gagang + batang penghubung */}
+      <GarisTebal d="M44 42 L88 13" warna={warna} tebal={9} />
+      <rect x={82} y={6} width={24} height={12} rx={6} fill="#e4572e" {...garis} strokeWidth={4.5}
+        transform="rotate(-33 94 12)" />
+      <path d="M62 30 L48 52" stroke={INK} strokeWidth={8} strokeLinecap="round" />
+      <path d="M62 30 L48 52" stroke="#8a8f98" strokeWidth={4} strokeLinecap="round" />
+      {/* badan pompa + tutup + flensa alas berbaut */}
+      <rect x={33} y={42} width={23} height={60} rx={7} fill={warna} {...garis} />
+      <path d="M39 52 L39 94" stroke="#ffffff" strokeWidth={6} strokeLinecap="round" opacity={0.45} />
+      <circle cx={44.5} cy={42} r={12} fill={warna} {...garis} />
+      <circle cx={44.5} cy={42} r={4.5} fill="#33415e" />
+      <rect x={22} y={100} width={46} height={12} rx={5} fill="#6e8ca3" {...garis} />
+      <circle cx={31} cy={106} r={3.2} fill={INK} />
+      <circle cx={59} cy={106} r={3.2} fill={INK} />
+      {/* corong keluar melengkung ke ember */}
+      <path d="M52 54 Q78 50 79 66" fill="none" stroke={INK} strokeWidth={17} strokeLinecap="round" />
+      <path d="M52 54 Q78 50 79 66" fill="none" stroke={warna} strokeWidth={10} strokeLinecap="round" />
+      <path d="M71 62 L88 62 L85 74 L74 74 Z" fill="#257a46" {...garis} strokeWidth={4.5} />
+      {/* aliran air menuang + percikan */}
+      <path d={`M76.5 74 L${74.5 - fase * 1.5} 94 L${85.5 + fase * 1.5} 94 L82.5 74 Z`}
+        fill={warna2} opacity={0.9} />
+      <path d="M79.5 78 L79.5 92" stroke="#ffffff" strokeWidth={3.5} strokeLinecap="round" opacity={0.8} />
+      <g fill={warna2}>
+        <circle cx={66 - fase * 5} cy={90 - fase * 6} r={3.4} opacity={1 - fase * 0.6} />
+        <circle cx={94 + fase * 5} cy={90 - fase * 6} r={3.4} opacity={1 - fase * 0.6} />
+        <circle cx={80} cy={84 - fase * 8} r={2.8} opacity={1 - fase * 0.6} />
+      </g>
+      {/* ember penampung + permukaan air beriak */}
+      <path d="M58 94 L102 94 L97 110 Q96 114 90 114 L70 114 Q64 114 63 110 Z" fill="#1d6fd1" {...garis} strokeWidth={5} />
+      <ellipse cx={80} cy={94} rx={23} ry={6.5} fill={warna2} {...garis} strokeWidth={4.5} />
+      <ellipse cx={80} cy={94} rx={5 + fase * 13} ry={1.8 + fase * 3.4} fill="none"
+        stroke="#ffffff" strokeWidth={3} opacity={0.9 - fase * 0.65} />
+      <path d="M64 104 L96 104" stroke="#ffffff" strokeWidth={5} strokeLinecap="round" opacity={0.5} />
     </Ikon>
   );
 };
@@ -145,15 +177,38 @@ export const TetesAir: KomponenIkon = ({ size, warna = AIR, warna2 = "#a8dcf5" }
 
 export const NasiPiring: KomponenIkon = ({ size, warna = "#ffffff", warna2 = "#1d6fd1" }) => (
   <Ikon size={size}>
-    {/* gunungan nasi */}
-    <path d="M24 92 Q18 62 36 54 Q40 36 58 38 Q72 26 84 40 Q100 48 96 92 Z" fill={warna} {...garis} />
-    <g stroke="#c9c2b4" strokeWidth={5} strokeLinecap="round">
-      <path d="M44 66 L54 62" /><path d="M62 56 L72 60" /><path d="M52 78 L62 74" /><path d="M72 76 L82 72" />
+    {/* kerupuk menyembul di belakang */}
+    {[[28, 36, -24], [52, 26, -4], [76, 32, 18]].map(([cx, cy, r]) => (
+      <g key={cx} transform={`rotate(${r} ${cx} ${cy})`}>
+        <ellipse cx={cx} cy={cy} rx={20} ry={14} fill="#f3d9a4" {...garis} strokeWidth={4.5} />
+        <circle cx={cx - 7} cy={cy - 2} r={2.6} fill="#d9a85b" />
+        <circle cx={cx + 6} cy={cy + 3} r={2.6} fill="#d9a85b" />
+      </g>
+    ))}
+    {/* gunungan nasi bertekstur butiran */}
+    <path d="M22 92 Q16 62 34 54 Q38 36 56 38 Q70 27 82 40 Q100 48 97 92 Z" fill={warna} {...garis} />
+    <g stroke="#c9c2b4" strokeWidth={4.6} strokeLinecap="round">
+      <path d="M38 64 L48 60" /><path d="M56 52 L66 56" /><path d="M46 78 L56 74" />
+      <path d="M66 72 L76 68" /><path d="M34 80 L42 84" /><path d="M60 86 L70 82" />
+      <path d="M48 44 L56 48" />
     </g>
-    {/* sambal/lauk di puncak */}
-    <circle cx={82} cy={80} r={10} fill="#e4572e" {...garis} strokeWidth={5} />
+    {/* sambal colek tidak beraturan (bukan bola telur) + cabai */}
+    <path d="M72 84 Q70 72 80 70 Q86 63 93 69 Q102 71 100 81 Q101 90 91 91 L80 91 Q72 91 72 84 Z"
+      fill="#c22e1a" {...garis} strokeWidth={4.5} />
+    <g fill="#f28c28">
+      <circle cx={82} cy={78} r={2.8} /><circle cx={91} cy={83} r={2.8} /><circle cx={86} cy={72} r={2.4} />
+    </g>
+    <path d="M94 66 Q100 58 106 58" fill="none" stroke="#2e9e5b" strokeWidth={5} strokeLinecap="round" />
+    {/* irisan timun */}
+    {[[30, 86], [44, 90]].map(([cx, cy]) => (
+      <g key={cx}>
+        <circle cx={cx} cy={cy} r={9} fill="#57c256" {...garis} strokeWidth={4} />
+        <circle cx={cx} cy={cy} r={5} fill="#cdeac0" />
+      </g>
+    ))}
     {/* piring */}
-    <path d="M12 92 L108 92 L97 108 Q60 117 23 108 Z" fill={warna2} {...garis} />
+    <path d="M10 92 L110 92 L98 109 Q60 118 22 109 Z" fill={warna2} {...garis} />
+    <path d="M24 100 Q60 108 96 100" fill="none" stroke="#ffffff" strokeWidth={4.5} strokeLinecap="round" opacity={0.55} />
   </Ikon>
 );
 
@@ -237,46 +292,99 @@ export const Mata: KomponenIkon = ({ size, warna = "#6b3f22", warna2 = "#ffffff"
   );
 };
 
+/**
+ * Telinga gaya diagram (audit 2026-12-23: lebih bermartabat) — heliks,
+ * antiheliks bercabang, tragus, cuping, bayangan dalam.
+ * warna = kulit, warna2 = bayangan/lekuk.
+ */
 export const Telinga: KomponenIkon = ({ size, warna = KULIT, warna2 = "#d98a5f" }) => (
   <Ikon size={size}>
-    <path d="M66 12 Q98 14 100 48 Q101 72 84 86 Q76 110 56 108 Q38 106 40 86
-             Q42 72 34 58 Q26 42 38 30 Q46 14 66 12 Z" fill={warna} {...garis} />
-    <g stroke={warna2} strokeWidth={6} fill="none" strokeLinecap="round">
-      <path d="M62 34 Q82 36 80 56 Q78 70 64 74" />
-      <path d="M56 52 Q66 50 66 62 Q66 72 56 74" />
+    <path d="M68 10 Q100 12 102 46 Q103 70 87 85 Q80 112 58 111 Q39 110 41 89
+             Q43 74 35 59 Q27 42 40 28 Q49 12 68 10 Z" fill={warna} {...garis} />
+    {/* bayangan cekungan dalam */}
+    <path d="M62 30 Q86 32 85 54 Q84 72 68 79 Q56 84 50 74 Q44 64 48 50 Q52 34 62 30 Z"
+      fill={warna2} opacity={0.38} />
+    <g stroke={warna2} strokeWidth={5.5} fill="none" strokeLinecap="round">
+      {/* heliks dalam */}
+      <path d="M64 26 Q88 28 87 52 Q86 68 72 76" />
+      {/* antiheliks bercabang Y */}
+      <path d="M58 44 Q66 58 62 76 M58 44 Q50 38 47 48 M58 44 Q66 36 72 40" />
     </g>
+    {/* tragus + lubang telinga */}
+    <path d="M44 62 Q54 58 56 68 Q54 78 45 78 Q39 70 44 62 Z" fill={warna} {...garis} strokeWidth={4.5} />
+    <ellipse cx={62} cy={68} rx={6} ry={8} fill="#8a4a2e" transform="rotate(-12 62 68)" />
+    {/* cuping + sorotan */}
+    <path d="M52 92 Q62 100 74 92" fill="none" stroke={warna2} strokeWidth={4.5} strokeLinecap="round" />
+    <path d="M48 24 Q56 16 68 15" fill="none" stroke="#ffffff" strokeWidth={5.5} strokeLinecap="round" opacity={0.65} />
   </Ikon>
 );
 
-export const Mulut: KomponenIkon = ({ size, warna = "#8a3b2e", warna2 = "#f28ba0" }) => (
+/**
+ * Mulut terbuka gaya diagram (audit 2026-12-23: lebih bermartabat dari
+ * organ emoji) — bibir redup, gigi atas/bawah terpisah, uvula, lidah
+ * beralur. warna = rongga, warna2 = lidah.
+ */
+export const Mulut: KomponenIkon = ({ size, warna = "#7a2e2a", warna2 = "#e58a96" }) => (
   <Ikon size={size}>
     {/* bibir */}
-    <path d="M12 56 Q36 30 52 44 Q60 38 68 44 Q84 30 108 56 Q92 94 60 96 Q28 94 12 56 Z"
-      fill="#e4576e" {...garis} />
-    {/* rongga mulut terbuka: gigi atas + lidah */}
-    <path d="M26 58 Q60 46 94 58 Q86 86 60 87 Q34 86 26 58 Z" fill={warna} {...garis} strokeWidth={5} />
-    <path d="M32 57 Q60 49 88 57 Q86 68 76 68 L44 68 Q34 68 32 57 Z" fill="#ffffff" />
-    <ellipse cx={60} cy={82} rx={17} ry={8} fill={warna2} />
+    <path d="M10 58 Q32 34 50 45 Q60 39 70 45 Q88 34 110 58 Q96 98 60 100 Q24 98 10 58 Z"
+      fill="#d96a76" {...garis} />
+    <path d="M22 52 Q40 40 54 47" fill="none" stroke="#ffffff" strokeWidth={5} strokeLinecap="round" opacity={0.5} />
+    {/* rongga */}
+    <path d="M25 59 Q60 48 95 59 Q88 88 60 89 Q32 88 25 59 Z" fill={warna} {...garis} strokeWidth={5} />
+    {/* gigi atas terpisah */}
+    <path d="M31 58 Q60 50 89 58 Q87 70 78 70 L42 70 Q33 70 31 58 Z" fill="#ffffff" />
+    <g stroke="#c9c2b4" strokeWidth={3.2} strokeLinecap="round">
+      <path d="M45 55 L45 69" /><path d="M60 53 L60 69" /><path d="M75 55 L75 69" />
+    </g>
+    {/* uvula menyembul di belakang gigi */}
+    <path d="M55.5 62 Q60 58 64.5 62 Q64.5 71 60 73 Q55.5 71 55.5 62 Z" fill={warna2} {...garis} strokeWidth={3.2} />
+    {/* lidah beralur + gigi bawah menyembul */}
+    <path d="M38 86 Q44 72 60 72 Q76 72 82 86 Q72 90 60 90 Q48 90 38 86 Z" fill={warna2} />
+    <path d="M60 76 L60 86" stroke={INK} strokeWidth={3.2} strokeLinecap="round" opacity={0.35} />
+    <path d="M44 88 Q60 84 76 88 Q72 92 60 92 Q48 92 44 88 Z" fill="#ffffff" opacity={0.92} />
+    {/* lipatan sudut mulut */}
+    <path d="M12 60 Q6 62 5 68 M108 60 Q114 62 115 68" fill="none" stroke={INK} strokeWidth={4.5} strokeLinecap="round" />
   </Ikon>
 );
 
+/**
+ * Tangan terbuka (audit 2026-12-23: gambar ulang — bukan mitten kotak).
+ * Empat jari terpisah celah latar terlihat, panjang berbeda, sedikit
+ * mengipas, kuku + ruas jari, ibu jari menyamping, manset baju di
+ * pergelangan. warna2 = garis telapak/manset.
+ */
 export const TanganIkon: KomponenIkon = ({ size, warna = KULIT, warna2 = "#d98a5f" }) => (
   <Ikon size={size}>
-    {/* empat jari */}
-    {[
-      { x: 34, y: 16, h: 46 }, { x: 52, y: 8, h: 54 },
-      { x: 70, y: 12, h: 50 }, { x: 87, y: 24, h: 40 },
-    ].map((j) => (
-      <rect key={j.x} x={j.x} y={j.y} width={16} height={j.h} rx={8} fill={warna} {...garis} strokeWidth={5.5} />
-    ))}
-    {/* ibu jari menyamping */}
-    <rect x={15} y={54} width={17} height={46} rx={8.5} fill={warna} {...garis} strokeWidth={5.5}
-      transform="rotate(34 24 77)" />
-    {/* telapak */}
-    <rect x={30} y={52} width={72} height={60} rx={16} fill={warna} {...garis} />
-    <g stroke={warna2} strokeWidth={5} fill="none" strokeLinecap="round">
-      <path d="M46 80 Q62 72 78 80" /><path d="M48 96 Q64 90 80 96" />
+    {/* ibu jari menyamping, di belakang telapak */}
+    <g transform="rotate(38 22 82)">
+      <rect x={14} y={52} width={17} height={48} rx={8.5} fill={warna} {...garis} strokeWidth={5.5} />
+      <ellipse cx={22.5} cy={60} rx={5} ry={7} fill="#f9dcc0" stroke={warna2} strokeWidth={3} />
     </g>
+    {/* empat jari terpisah (celah antarjari = latar) */}
+    {[
+      { cx: 37, atas: 20, miring: -5 }, { cx: 56, atas: 8, miring: -1.5 },
+      { cx: 75, atas: 13, miring: 2 }, { cx: 93, atas: 28, miring: 6 },
+    ].map((j) => (
+      <g key={j.cx} transform={`rotate(${j.miring} ${j.cx} 64)`}>
+        <rect x={j.cx - 7.5} y={j.atas} width={15} height={66 - j.atas} rx={7.5}
+          fill={warna} {...garis} strokeWidth={5.5} />
+        <ellipse cx={j.cx} cy={j.atas + 9} rx={4.6} ry={6.4} fill="#f9dcc0" stroke={warna2} strokeWidth={3} />
+        <path d={`M${j.cx - 5} ${j.atas + 24} Q${j.cx} ${j.atas + 27} ${j.cx + 5} ${j.atas + 24}`}
+          fill="none" stroke={warna2} strokeWidth={3.5} strokeLinecap="round" />
+      </g>
+    ))}
+    {/* telapak menutup pangkal jari */}
+    <path d="M29 60 Q29 51 39 51 L93 51 Q103 51 103 62 L103 94 Q103 112 85 112 L47 112 Q29 112 29 94 Z"
+      fill={warna} {...garis} />
+    <g stroke={warna2} strokeWidth={4.2} fill="none" strokeLinecap="round" opacity={0.85}>
+      <path d="M42 74 Q58 66 76 72" />
+      <path d="M44 90 Q62 84 82 90" />
+      <path d="M38 62 Q34 82 44 98" />
+    </g>
+    {/* manset baju di pergelangan */}
+    <rect x={40} y={101} width={60} height={13} rx={6} fill="#1d6fd1" {...garis} strokeWidth={4.5} />
+    <path d="M47 107.5 L93 107.5" stroke="#ffffff" strokeWidth={3.5} strokeLinecap="round" opacity={0.6} />
   </Ikon>
 );
 
@@ -316,25 +424,33 @@ export const JamDinding: KomponenIkon = ({ size, warna = "#fff7e6", warna2 = "#e
   );
 };
 
+/**
+ * Matahari tanpa wajah (audit 2026-12-23: wajah senyum = emoji anak,
+ * menurunkan nada channel). Sinar panjang-pendek berselang, pijar lembut,
+ * cakram berlapis. animasi 0-1: sinar berputar perlahan.
+ */
 export const Matahari: KomponenIkon = ({ size, warna = "#f6c90e", warna2 = "#f28c28", animasi }) => (
   <Ikon size={size}>
+    <circle cx={60} cy={60} r={43} fill={warna2} opacity={0.22} />
     <g transform={`rotate(${(animasi ?? 0) * 45} 60 60)`}>
-      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
+      {Array.from({ length: 16 }, (_, i) => {
+        const a = i * 22.5;
+        const panjang = i % 2 === 0;
         const rad = (a * Math.PI) / 180;
-        const x1 = 60 + Math.cos(rad) * 34, y1 = 60 + Math.sin(rad) * 34;
-        const x2 = 60 + Math.cos(rad) * 50, y2 = 60 + Math.sin(rad) * 50;
+        const r1 = 33, r2 = panjang ? 54 : 44;
+        const x1 = 60 + Math.cos(rad) * r1, y1 = 60 + Math.sin(rad) * r1;
+        const x2 = 60 + Math.cos(rad) * r2, y2 = 60 + Math.sin(rad) * r2;
         return (
           <g key={a} strokeLinecap="round">
-            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={INK} strokeWidth={14} />
-            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={warna2} strokeWidth={7} />
+            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={INK} strokeWidth={panjang ? 13 : 10} />
+            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={warna2} strokeWidth={panjang ? 6.5 : 4.5} />
           </g>
         );
       })}
     </g>
-    <circle cx={60} cy={60} r={27} fill={warna} {...garis} />
-    <circle cx={51} cy={56} r={4} fill={INK} />
-    <circle cx={69} cy={56} r={4} fill={INK} />
-    <path d="M50 66 Q60 74 70 66" fill="none" stroke={INK} strokeWidth={5} strokeLinecap="round" />
+    <circle cx={60} cy={60} r={28} fill={warna} {...garis} />
+    <circle cx={60} cy={60} r={20.5} fill="none" stroke={warna2} strokeWidth={4.5} opacity={0.8} />
+    <path d="M44 46 Q50 38 60 37" fill="none" stroke="#ffffff" strokeWidth={6} strokeLinecap="round" opacity={0.85} />
   </Ikon>
 );
 
@@ -451,18 +567,53 @@ export const Rumah: KomponenIkon = ({ size, warna = "#fff3d6", warna2 = "#c85a3a
   </Ikon>
 );
 
+/**
+ * Atap genteng (audit 2026-12-23: gambar ulang — bukan tenda). Lereng
+ * trapesium bertekstur genteng: baris lengkung tumpang tindih + alur
+ * vertikal, bubungan beruas di puncak, ujung genteng berderet di lisplang,
+ * dinding rumah menyembul di bawahnya.
+ */
 export const Atap: KomponenIkon = ({ size, warna = "#c85a3a", warna2 = "#a8432a" }) => (
   <Ikon size={size}>
-    <path d="M60 14 L112 66 L92 66 L60 36 L28 66 L8 66 Z" fill={warna} {...garis} />
-    <g stroke={warna2} strokeWidth={5} fill="none" strokeLinecap="round">
-      <path d="M38 52 Q46 58 54 52" /><path d="M66 52 Q74 58 82 52" />
-      <path d="M50 38 Q57 44 64 38" />
+    <defs>
+      <clipPath id="lereng-atap-ikon">
+        <path d="M38 22 L82 22 L112 72 L8 72 Z" />
+      </clipPath>
+    </defs>
+    {/* dinding di bawah atap + ventilasi bulat */}
+    <rect x={27} y={86} width={66} height={28} fill="#fff3d6" {...garis} strokeWidth={5.5} />
+    <circle cx={60} cy={100} r={8.5} fill="#a8dcf5" {...garis} strokeWidth={4} />
+    <path d="M53 100 L67 100 M60 93 L60 107" stroke={INK} strokeWidth={3.2} opacity={0.55} />
+    {/* lereng genteng */}
+    <path d="M38 22 L82 22 L112 72 L8 72 Z" fill={warna} {...garis} strokeWidth={6} />
+    <g clipPath="url(#lereng-atap-ikon)">
+      <path d="M60 22 L82 22 L112 72 L60 72 Z" fill={warna2} opacity={0.38} />
+      {/* alur vertikal genteng, menyebar ke lisplang */}
+      <g stroke={warna2} strokeWidth={4.5} opacity={0.85}>
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <line key={i} x1={40 + i * 6.7} y1={20} x2={14 + i * 15.3} y2={74} />
+        ))}
+      </g>
+      {/* baris genteng melengkung tumpang tindih */}
+      {[36, 49, 62].map((y, r) => (
+        <g key={y} fill="none" stroke={warna2} strokeWidth={5.5} strokeLinecap="round">
+          {Array.from({ length: 8 }, (_, i) => {
+            const x0 = 2 + i * 15 + (r % 2) * 7;
+            return <path key={i} d={`M${x0} ${y} Q${x0 + 7.5} ${y + 9} ${x0 + 15} ${y}`} />;
+          })}
+        </g>
+      ))}
+      <path d="M34 30 L18 62" stroke="#ffffff" strokeWidth={6} strokeLinecap="round" opacity={0.35} />
     </g>
-    <g fill={warna2} {...garis} strokeWidth={4.5}>
-      <circle cx={24} cy={70} r={9} /><circle cx={42} cy={70} r={9} /><circle cx={60} cy={70} r={9} />
-      <circle cx={78} cy={70} r={9} /><circle cx={96} cy={70} r={9} />
-    </g>
-    <rect x={24} y={84} width={72} height={13} rx={5} fill="#8a5a33" {...garis} />
+    {/* bubungan beruas di puncak */}
+    {[42, 55, 68, 80].map((cx) => (
+      <path key={cx} d={`M${cx - 8} 24 A8.5 8.5 0 0 1 ${cx + 8} 24 Z`} fill={warna2} {...garis} strokeWidth={4.5} />
+    ))}
+    {/* ujung genteng berderet di lisplang + papan lisplang */}
+    {[17, 32, 47, 62, 77, 92, 104].map((cx) => (
+      <path key={cx} d={`M${cx - 8} 72 A8 8 0 0 0 ${cx + 8} 72 Z`} fill={warna2} {...garis} strokeWidth={4.5} />
+    ))}
+    <rect x={12} y={79} width={96} height={10} rx={4.5} fill="#8a5a33" {...garis} strokeWidth={5} />
   </Ikon>
 );
 
@@ -483,33 +634,95 @@ export const Bata: KomponenIkon = ({ size, warna = "#c85a3a", warna2 = "#e8dcc8"
   );
 };
 
-export const Motor: KomponenIkon = ({ size, warna = "#e4572e", warna2 = "#33415e" }) => (
-  <Ikon size={size}>
-    {/* roda */}
-    {[28, 94].map((cx) => (
-      <g key={cx}>
-        <circle cx={cx} cy={90} r={17} fill="#ffffff" stroke={INK} strokeWidth={9} />
-        <circle cx={cx} cy={90} r={6} fill="#8a8f98" {...garis} strokeWidth={4} />
+/**
+ * Motor bebek/matic Indonesia tampak samping (audit 2026-12-23: gambar
+ * ulang — layak objek utama). Roda sama besar berjari-jari terlihat penuh
+ * (tameng tidak menutupi roda depan), jok panjang bertingkat, spion,
+ * lampu depan, dek kaki, mesin, knalpot chrome, shock belakang.
+ * animasi 0-1: jari-jari berputar + kepulan knalpot (fase jalan).
+ */
+export const Motor: KomponenIkon = ({ size, warna = "#e4572e", warna2 = "#33415e", animasi }) => {
+  const putar = (animasi ?? 0) * 360;
+  const kepul = animasi === undefined ? 0 : animasi;
+  const roda = (cx: number) => (
+    <g key={cx}>
+      <circle cx={cx} cy={90} r={17.5} fill="#33302c" {...garis} strokeWidth={5} />
+      <circle cx={cx} cy={90} r={11} fill="#eef3f6" {...garis} strokeWidth={4} />
+      <g transform={`rotate(${putar} ${cx} 90)`} stroke="#8a8f98" strokeWidth={3.6} strokeLinecap="round">
+        {[0, 72, 144, 216, 288].map((a) => (
+          <line key={a} x1={cx} y1={90} x2={cx} y2={80} transform={`rotate(${a} ${cx} 90)`} />
+        ))}
       </g>
-    ))}
-    {/* bodi belakang + jok panjang (matic/bebek Indonesia) */}
-    <path d="M16 82 Q12 54 38 50 L62 50 Q70 50 70 60 L66 74 Q64 84 52 84 L34 84 Q20 90 16 82 Z"
-      fill={warna} {...garis} strokeWidth={5.5} />
-    <path d="M28 50 Q30 40 44 40 L66 40 Q74 40 73 48 Q72 54 62 54 L38 54 Q28 56 28 50 Z"
-      fill={warna2} {...garis} strokeWidth={5.5} />
-    {/* dek kaki + tameng depan */}
-    <path d="M64 84 L84 84" stroke={INK} strokeWidth={13} strokeLinecap="round" />
-    <path d="M64 84 L84 84" stroke="#8a8f98" strokeWidth={6} strokeLinecap="round" />
-    <path d="M80 34 Q98 42 96 66 Q95 84 84 88 L76 88 Q72 60 80 34 Z" fill={warna} {...garis} strokeWidth={5.5} />
-    {/* setang + lampu */}
-    <path d="M82 36 L74 22 L62 20" fill="none" stroke={INK} strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M82 36 L74 22 L62 20" fill="none" stroke="#8a8f98" strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx={90} cy={48} r={8} fill="#f6d743" {...garis} strokeWidth={5} />
-    {/* knalpot */}
-    <path d="M52 98 L24 102" stroke={INK} strokeWidth={13} strokeLinecap="round" />
-    <path d="M52 98 L24 102" stroke="#c9d1d8" strokeWidth={6} strokeLinecap="round" />
-  </Ikon>
-);
+      <circle cx={cx} cy={90} r={4.2} fill="#6e8ca3" {...garis} strokeWidth={3.5} />
+    </g>
+  );
+  return (
+    <Ikon size={size}>
+      <ellipse cx={60} cy={109} rx={54} ry={6} fill={INK} opacity={0.16} />
+      {roda(27)}
+      {roda(95)}
+      {/* knalpot chrome rendah di belakang + kepulan */}
+      {kepul > 0 && (
+        <g fill="#c9d1d8" opacity={0.75 - kepul * 0.55}>
+          <circle cx={6 - kepul * 2} cy={98 - kepul * 7} r={4 + kepul * 5} />
+          <circle cx={12 - kepul * 3} cy={94 - kepul * 10} r={3 + kepul * 4} />
+        </g>
+      )}
+      <path d="M56 92 Q42 99 30 100" fill="none" stroke={INK} strokeWidth={12} strokeLinecap="round" />
+      <path d="M56 92 Q42 99 30 100" fill="none" stroke="#9db8c9" strokeWidth={6} strokeLinecap="round" />
+      <g transform="rotate(-5 20 100)">
+        <rect x={3} y={93.5} width={36} height={13.5} rx={6.75} fill="#c9d1d8" {...garis} strokeWidth={4.5} />
+        <circle cx={9} cy={100.25} r={3.6} fill={INK} />
+        {[20, 27, 34].map((cx) => (
+          <circle key={cx} cx={cx} cy={100.25} r={1.9} fill="#6e8ca3" />
+        ))}
+      </g>
+      {/* lengan ayun + shock belakang berpegas */}
+      <path d="M27 90 L56 83" stroke={INK} strokeWidth={11} strokeLinecap="round" />
+      <path d="M27 90 L56 83" stroke="#6e8ca3" strokeWidth={5.5} strokeLinecap="round" />
+      <path d="M41 54 L33 84" stroke={INK} strokeWidth={9} strokeLinecap="round" />
+      <path d="M41 56 L37 63 L43 68 L36 74 L40 82" fill="none" stroke="#e23b4e" strokeWidth={4.2}
+        strokeLinecap="round" strokeLinejoin="round" />
+      {/* bodi belakang menyapu + strip + lampu belakang */}
+      <path d="M13 76 Q9 52 32 46 L63 46 Q74 46 73 58 L68 72 Q63 81 48 81 L27 81 Q15 81 13 76 Z"
+        fill={warna} {...garis} strokeWidth={5.5} />
+      <path d="M20 68 Q38 60 62 62" fill="none" stroke="#ffffff" strokeWidth={6} strokeLinecap="round" opacity={0.75} />
+      <path d="M13 54 Q10 62 13 69 L20 67 L20 55 Z" fill="#e23b4e" {...garis} strokeWidth={4} />
+      {/* behel belakang + jok panjang bertingkat */}
+      <path d="M24 42 Q13 39 11 48" fill="none" stroke={INK} strokeWidth={8} strokeLinecap="round" />
+      <path d="M24 42 Q13 39 11 48" fill="none" stroke="#c9d1d8" strokeWidth={4} strokeLinecap="round" />
+      <path d="M23 47 Q23 37 37 36.5 L52 36.5 Q56 36.5 58 40 L70 40 Q79 40 78.5 46.5 Q78 52 67 52 L34 52 Q23 52 23 47 Z"
+        fill={warna2} {...garis} strokeWidth={5.5} />
+      <path d="M30 45 L72 45" stroke="#ffffff" strokeWidth={2.6} strokeLinecap="round" opacity={0.22} strokeDasharray="3 5" />
+      {/* mesin + dek kaki */}
+      <rect x={47} y={72} width={27} height={19} rx={7} fill="#8a8f98" {...garis} strokeWidth={5} />
+      <circle cx={60} cy={82} r={7} fill="#6e8ca3" {...garis} strokeWidth={4} />
+      <path d="M51 77 L70 77" stroke={INK} strokeWidth={3.5} opacity={0.4} strokeLinecap="round" />
+      <rect x={58} y={85} width={26} height={8.5} rx={4.25} fill={warna2} {...garis} strokeWidth={4.5} />
+      <path d="M64 89.25 L78 89.25" stroke="#ffffff" strokeWidth={3} strokeLinecap="round" opacity={0.5} />
+      {/* garpu depan + spakbor (roda depan tetap terlihat penuh) */}
+      <path d="M95 90 L85 42" stroke={INK} strokeWidth={11} strokeLinecap="round" />
+      <path d="M95 90 L85 42" stroke="#c9d1d8" strokeWidth={5.5} strokeLinecap="round" />
+      <path d="M75 80 A21.5 21.5 0 0 1 113 77" fill="none" stroke={INK} strokeWidth={11} strokeLinecap="round" />
+      <path d="M75 80 A21.5 21.5 0 0 1 113 77" fill="none" stroke={warna} strokeWidth={6} strokeLinecap="round" />
+      {/* tameng depan ramping + lampu + sein */}
+      <path d="M78 78 Q76 48 84 35 Q88 29 95 32 Q105 37 104 54 Q103 70 95 78 Q86 82 78 78 Z"
+        fill={warna} {...garis} strokeWidth={5.5} />
+      <path d="M84 72 Q83 52 88 41" fill="none" stroke="#ffffff" strokeWidth={5} strokeLinecap="round" opacity={0.65} />
+      <ellipse cx={98} cy={45} rx={6.5} ry={9} fill="#f6d743" {...garis} strokeWidth={4.5} transform="rotate(14 98 45)" />
+      <circle cx={101} cy={61} r={4.6} fill="#f28c28" {...garis} strokeWidth={3.5} />
+      {/* setang + grip + spion */}
+      <path d="M85 38 L79 26" stroke={INK} strokeWidth={10} strokeLinecap="round" />
+      <path d="M79 26 Q70 20 60 22" fill="none" stroke={INK} strokeWidth={9} strokeLinecap="round" />
+      <path d="M79 26 Q70 20 60 22" fill="none" stroke="#8a8f98" strokeWidth={4.2} strokeLinecap="round" />
+      <rect x={50} y={18.5} width={15} height={8.5} rx={4.25} fill={warna2} {...garis} strokeWidth={4}
+        transform="rotate(9 57 23)" />
+      <path d="M77 25 L70 11" stroke={INK} strokeWidth={5.5} strokeLinecap="round" />
+      <ellipse cx={68} cy={9} rx={8} ry={5.6} fill="#a8dcf5" {...garis} strokeWidth={4.5} transform="rotate(-16 68 8.5)" />
+      <path d="M63 6 L71 4.5" stroke="#ffffff" strokeWidth={3.5} strokeLinecap="round" />
+    </Ikon>
+  );
+};
 
 // ---------------------------------------------------------------- uang, tanda, grafik
 

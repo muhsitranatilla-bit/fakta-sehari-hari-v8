@@ -90,7 +90,7 @@ const Tangan: React.FC<{
 }> = ({ x, y, putar = 0, mode = "terbuka" }) => (
   <g transform={`translate(${x} ${y}) rotate(${putar})`}>
     {mode === "tunjuk" && (
-      <rect x={8} y={-9} width={44} height={17} rx={8} fill={KULIT} stroke={INK} strokeWidth={6} />
+      <rect x={8} y={-10} width={56} height={20} rx={10} fill={KULIT} stroke={INK} strokeWidth={6} />
     )}
     {mode === "terbuka" &&
       [-24, -8, 8, 24].map((a) => (
@@ -113,6 +113,48 @@ const Tangan: React.FC<{
     )}
   </g>
 );
+
+/**
+ * Tangan menggenggam gagang benda, digambar DI ATAS benda (lapisan paling
+ * atas) supaya jari benar-benar melingkari gagang — bukan mengintip dari
+ * belakang benda (cacat crop-ember audit 2026-12-23).
+ * Koordinat lokal: titik (0,0) = titik genggam pada gagang, gagang dianggap
+ * melintang horizontal di y=0. Empat jari melengkung dari atas gagang
+ * sampai ujungnya turun ke bawah gagang; telapak di bawah gagang; ibu jari
+ * menyilang di depan. `arahPergelangan` (derajat, 0 = ke kanan) mengarahkan
+ * pergelangan menuju lengan bawah. Render sebagai <svg> mandiri selebar
+ * `width` px (viewBox 104x104) agar bisa ditaruh di lapisan HTML di atas
+ * benda oleh gesture library, dalam satu transform yang sama dengan benda.
+ */
+export const TanganMenggenggam: React.FC<{
+  width?: number;
+  /** arah dari titik genggam menuju pergelangan/lengan, derajat */
+  arahPergelangan?: number;
+}> = ({ width = 92, arahPergelangan = 180 }) => {
+  const rad = (arahPergelangan * Math.PI) / 180;
+  const wx = Math.cos(rad) * 46;
+  const wy = Math.sin(rad) * 46;
+  return (
+    <svg viewBox="-52 -52 104 104" width={width} height={width} style={{ overflow: "visible", display: "block" }}>
+      {/* pergelangan menuju lengan bawah */}
+      <line x1={wx} y1={wy} x2={0} y2={12} stroke={INK} strokeWidth={40} strokeLinecap="round" />
+      <line x1={wx} y1={wy} x2={0} y2={12} stroke={KULIT} strokeWidth={29} strokeLinecap="round" />
+      {/* telapak di bawah gagang */}
+      <ellipse cx={0} cy={17} rx={27} ry={22} fill={KULIT} stroke={INK} strokeWidth={7} />
+      {/* ibu jari menyilang di depan, di bawah gagang */}
+      <rect x={-34} y={2} width={15} height={38} rx={7.5} fill={KULIT} stroke={INK} strokeWidth={6}
+        transform="rotate(38 -26 20)" />
+      {/* empat jari melingkari gagang: dari atas (y=-20) turun melewati
+          gagang (y=0) sampai ujung jari di bawahnya (y=16) */}
+      {[-21, -7, 7, 21].map((x) => (
+        <g key={x}>
+          <rect x={x - 7} y={-21} width={14} height={38} rx={7} fill={KULIT} stroke={INK} strokeWidth={5.5} />
+          <path d={`M${x - 5} 6 Q${x} 10 ${x + 5} 6`} stroke={INK} strokeWidth={4} fill="none" strokeLinecap="round" />
+        </g>
+      ))}
+    </svg>
+  );
+};
 
 /** Lengan beruas bahu-siku-pergelangan: lengan baju tebal + lengan bawah kulit. */
 const Lengan: React.FC<{
@@ -178,15 +220,20 @@ export interface SiPenasaranProps {
   putarLenganKiri?: number;
   putarLenganKanan?: number;
   geserBadanY?: number;
-  /** -1..1 ayunan kaki berjalan */
+  /** -1..1 ayunan kaki berjalan; kaki yang maju terangkat dari tanah */
   langkah?: number;
+  /** amplitudo ayunan kaki berjalan, derajat (default 16) */
+  amplitudoLangkah?: number;
+  /** sembunyikan tangan kanan bawaan: gesture menggambar TanganMenggenggam
+   *  di lapisan atas benda, lengan berhenti di pergelangan */
+  sembunyikanTanganKanan?: boolean;
 }
 
 /** viewBox 420x580. Kepala 43% tinggi badan. */
 export const SiPenasaran: React.FC<SiPenasaranProps> = ({
   pose = "diam", ekspresi, varian = "si", warnaBaju, flip = false, objekKaca, width = 420,
   putarKepala = 0, geserKepala = [0, 0], putarLenganKiri = 0, putarLenganKanan = 0,
-  geserBadanY = 0, langkah = 0,
+  geserBadanY = 0, langkah = 0, amplitudoLangkah = 16, sembunyikanTanganKanan = false,
 }) => {
   const baju = warnaBaju ?? (varian === "si" ? "#1d6fd1" : "#2e9e5b");
   const eks: Ekspresi = ekspresi ?? (pose === "menguap" ? "ngantuk" : pose === "kaca" ? "penasaran" : "senyum");
@@ -206,14 +253,14 @@ export const SiPenasaran: React.FC<SiPenasaranProps> = ({
   const lenganKanan = (() => {
     switch (pose) {
       case "sapa":
-        return <Lengan bahu={[302, 300]} siku={[372, 232]} tangan={[366, 108]} warnaBaju={baju} putarTangan={-12} putarBahu={putarLenganKanan} />;
+        return <Lengan bahu={[302, 300]} siku={[372, 232]} tangan={[366, 108]} warnaBaju={baju} putarTangan={-12} putarBahu={putarLenganKanan} tanpaTangan={sembunyikanTanganKanan} />;
       case "tunjuk":
-        return <Lengan bahu={[302, 300]} siku={[366, 292]} tangan={[398, 282]} warnaBaju={baju} mode="tunjuk" putarBahu={putarLenganKanan} />;
+        return <Lengan bahu={[302, 300]} siku={[366, 292]} tangan={[398, 282]} warnaBaju={baju} mode="tunjuk" putarBahu={putarLenganKanan} tanpaTangan={sembunyikanTanganKanan} />;
       case "kaca":
         // tangan menggenggam gagang di (352,428); tangan digambar ulang di atas gagang
         return <Lengan bahu={[302, 300]} siku={[356, 378]} tangan={[352, 428]} warnaBaju={baju} tanpaTangan putarBahu={putarLenganKanan} />;
       default:
-        return <Lengan bahu={[302, 300]} siku={[344, 386]} tangan={[328, 458]} warnaBaju={baju} putarBahu={putarLenganKanan} />;
+        return <Lengan bahu={[302, 300]} siku={[344, 386]} tangan={[328, 458]} warnaBaju={baju} putarBahu={putarLenganKanan} tanpaTangan={sembunyikanTanganKanan} />;
     }
   })();
 
@@ -226,14 +273,16 @@ export const SiPenasaran: React.FC<SiPenasaranProps> = ({
         </clipPath>
       </defs>
 
-      {/* kaki pendek + sepatu; langkah mengayun kaki berlawanan (berjalan) */}
+      {/* kaki pendek + sepatu; langkah mengayun kaki berlawanan dan kaki
+          yang sedang maju TERANGKAT dari tanah (bukan meluncur), kaki kiri
+          sedikit lebih gelap (kaki jauh) agar langkah bergantian terbaca */}
       <g transform={`translate(0 ${geserBadanY})`}>
-      <g transform={`rotate(${langkah * 16} 172 430)`}>
-        <rect x={146} y={424} width={52} height={96} rx={16} fill="#33415e" stroke={INK} strokeWidth={7} />
-        <ellipse cx={162} cy={532} rx={44} ry={21} fill="#e4572e" stroke={INK} strokeWidth={7} />
+      <g transform={`translate(0 ${-Math.max(0, langkah) * 15}) rotate(${langkah * amplitudoLangkah} 172 430)`}>
+        <rect x={146} y={424} width={52} height={96} rx={16} fill="#2b3850" stroke={INK} strokeWidth={7} />
+        <ellipse cx={162} cy={532} rx={44} ry={21} fill="#c94a26" stroke={INK} strokeWidth={7} />
         <path d="M120 532 Q162 520 204 532" stroke="#fff" strokeWidth={7} fill="none" />
       </g>
-      <g transform={`rotate(${-langkah * 16} 248 430)`}>
+      <g transform={`translate(0 ${-Math.max(0, -langkah) * 15}) rotate(${-langkah * amplitudoLangkah} 248 430)`}>
         <rect x={222} y={424} width={52} height={96} rx={16} fill="#33415e" stroke={INK} strokeWidth={7} />
         <ellipse cx={258} cy={532} rx={44} ry={21} fill="#e4572e" stroke={INK} strokeWidth={7} />
         <path d="M216 532 Q258 520 300 532" stroke="#fff" strokeWidth={7} fill="none" />

@@ -203,3 +203,29 @@ sebagai `assets/font-poppins-bold.ttf.b64` dan
 render perlu langkah decode ke `public/fonts/` sebelum render video yang
 memakai sistem teks ini — perubahan workflow lewat browser (App tidak
 punya izin Workflows), belum diterapkan.
+
+## Pasca-perbaikan cacat wajib (2026-12-23 malam)
+
+- `SiBergerak gesture="jalanMasuk"`: masuk dari tepi frame; prop
+  `arahMasuk="kiri"|"kanan"`, `posisiX` (posisi kiri akhir kontainer,
+  agar mulai separuh di tepi), `jarakMasuk`, `lebarFrame`. Kaki
+  melangkah bergantian + terangkat, lengan mengayun berlawanan.
+- Benda (`tawarkan`/`angkatBenda`): tangan + jari di ATAS benda,
+  gagang digenggam (`TanganMenggenggam`), benda satu transform dengan
+  tangan. Default ember benar tanpa tuning; benda lain atur
+  `titikGenggam` (fraksi kotak benda) + `ukuranBenda`.
+- `ThoughtBubble`: ukuran mengikuti isi beat yang sudah muncul dan
+  tumbuh beranimasi, bentuk awan organik satu outline; `label` Beat
+  default mati, tampil hanya dengan `tampilLabel` (jangan mengulang ikon).
+- Idle hidup terpasang di diam/tunjuk/berpikir/tawarkan/angkatBenda —
+  Si tidak nyaris diam saat bubble bertambah.
+- Latar lokasi padat (`latar/`): `LatarDapur`, `LatarTeras`,
+  `LatarWarung`, props `waktu` (pagi/siang/sore/malam), `warnaDinding`,
+  `gerak`, `kecepatanGerak`, `redup`. World-motion sudah menempel masuk
+  akal (jam di dinding, uap di meja, daun di pohon). Elemen penting di
+  atas y=1000; subtitle tetap zona aman.
+- Ikon digambar ulang: Motor (bebek/matic, layak objek utama), Atap
+  genteng, Matahari tanpa wajah, TanganIkon, Mulut, Telinga, PompaAir
+  berkonteks air, NasiPiring. API props tidak berubah.
+- Komposisi uji: UjiPerbaikanA, UjiPerbaikanBubble, UjiGestureSisa
+  (6 gesture sisa), UjiLatarSi, UjiLatarDapur/Teras/Warung, UjiIkonBaru.

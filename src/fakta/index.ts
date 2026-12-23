@@ -6,3 +6,4 @@ export * from "./ThoughtBubble";
 export * from "./dunia";
 export * from "./ikon";
 export * from "./gesture";
+export * from "./latar";

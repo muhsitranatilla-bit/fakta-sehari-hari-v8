@@ -11,6 +11,9 @@ import { RumahShort, RUMAH_FRAMES } from "./videos/rumah/Rumah";
 import { MotorShort, MOTOR_FRAMES } from "./videos/motor/Motor";
 import { UjiPose, UjiTeks, UjiOverlay } from "./fakta/UjiSiV2";
 import { UjiIkon, UjiBubble, UjiGerak, UjiLensa } from "./fakta/UjiIkonGerak";
+import { UjiPerbaikanA, UjiPerbaikanBubble } from "./fakta/UjiPerbaikanA";
+import { UjiLatarDapur, UjiLatarTeras, UjiLatarWarung, UjiIkonBaru } from "./fakta/latar/UjiLatar";
+import { UjiGestureSisa, UjiLatarSi } from "./fakta/UjiPerbaikanV2";
 
 // Welcome to the Remotion Three Starter Kit!
 // Two compositions have been created, showing how to use
@@ -135,6 +138,15 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="UjiBubble" component={UjiBubble} fps={30} durationInFrames={30} width={720} height={1280} />
       <Composition id="UjiLensa" component={UjiLensa} fps={30} durationInFrames={30} width={720} height={1280} />
       <Composition id="UjiGerak" component={UjiGerak} fps={30} durationInFrames={180} width={720} height={1280} />
+      {/* Uji pasca-perbaikan cacat wajib audit ikon-gerak */}
+      <Composition id="UjiPerbaikanA" component={UjiPerbaikanA} fps={30} durationInFrames={180} width={720} height={1280} />
+      <Composition id="UjiPerbaikanBubble" component={UjiPerbaikanBubble} fps={30} durationInFrames={150} width={720} height={1280} />
+      <Composition id="UjiLatarDapur" component={UjiLatarDapur} fps={30} durationInFrames={90} width={720} height={1280} />
+      <Composition id="UjiLatarTeras" component={UjiLatarTeras} fps={30} durationInFrames={90} width={720} height={1280} />
+      <Composition id="UjiLatarWarung" component={UjiLatarWarung} fps={30} durationInFrames={90} width={720} height={1280} />
+      <Composition id="UjiIkonBaru" component={UjiIkonBaru} fps={30} durationInFrames={90} width={720} height={1280} />
+      <Composition id="UjiGestureSisa" component={UjiGestureSisa} fps={30} durationInFrames={270} width={720} height={1280} />
+      <Composition id="UjiLatarSi" component={UjiLatarSi} fps={30} durationInFrames={90} width={720} height={1280} />
     </>
   );
 };
