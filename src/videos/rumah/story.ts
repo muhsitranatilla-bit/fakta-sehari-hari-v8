@@ -6,7 +6,35 @@
 // Koordinat: tanah y=0; rumah di x~0,55 z~-1,7; Si foreground kiri x~-0,62 z~0,55;
 // kamera dari +z menatap -z. Si scale 1,2 (~2,35 m di layar ~65% tinggi frame).
 export const FPS = 30;
-export const TOTAL = 1339;
+// Suara baru 2026-12-24 (Sitran: suara lama terlalu bapak-bapak ->
+// avocado_v2:vg_id_m22 "ID 1 enerjik"): narasi 38,00 dtk -> 1140 frame.
+// Timeline internal tetap timeline v3.2 yang disetujui (1339 frame);
+// frame nyata dipetakan ke timeline lama lewat anchor awal frasa
+// words-v3-suara-baru.json, jadi framing/gestur/label/subtitle persis
+// sama, hanya timing mengikuti kata suara baru.
+export const TOTAL = 1140;
+export const TOTAL_LAMA = 1339;
+const ANCHOR: [number, number][] = [ // [frame nyata, frame timeline lama]
+  [0, 0], [53, 66], [115, 145], [164, 189], [235, 287], [274, 338],
+  [331, 403], [382, 454], [462, 554], [500, 614], [533, 643], [592, 701],
+  [629, 755], [688, 802], [721, 859], [752, 894], [805, 967], [892, 1055],
+  [973, 1151], [1010, 1188], [1067, 1258], [1102, 1295], [1140, 1339],
+];
+const petakan = (f: number, dari: 0 | 1) => {
+  const ke = dari === 0 ? 1 : 0;
+  if (f <= ANCHOR[0][dari]) return ANCHOR[0][ke];
+  for (let i = 1; i < ANCHOR.length; i++) {
+    if (f <= ANCHOR[i][dari]) {
+      const [a0, a1] = [ANCHOR[i - 1], ANCHOR[i]];
+      return a0[ke] + ((f - a0[dari]) / (a1[dari] - a0[dari])) * (a1[ke] - a0[ke]);
+    }
+  }
+  return ANCHOR[ANCHOR.length - 1][ke];
+};
+/** Frame nyata (suara baru) -> frame timeline v3.2. */
+export const warpFrame = (f: number) => petakan(f, 0);
+/** Frame timeline v3.2 -> frame nyata (untuk mulai gestur Si). */
+export const unwarpFrame = (f: number) => petakan(f, 1);
 export const D0 = 0;
 export type V3 = [number, number, number];
 
@@ -30,7 +58,7 @@ export const SHOTS: ShotDef[] = [
   { id: 2, a: 189, b: 454, light: "day", tau: (t) => t },
   { id: 3, a: 454, b: 701, light: "day", tau: (t) => t },
   { id: 4, a: 701, b: 967, light: "day", tau: (t) => t },
-  { id: 5, a: 967, b: TOTAL, light: "day", tau: (t) => t },
+  { id: 5, a: 967, b: TOTAL_LAMA, light: "day", tau: (t) => t },
 ];
 export const XFADE: Record<number, number> = {};
 export const FLASH_AT = -100;
@@ -91,7 +119,7 @@ export const SUBS: Sub[] = [
   { a: 1151, b: 1188, text: "baru finishing.", key: "finishing" },
   { a: 1188, b: 1258, text: "Salah urutan, bongkar lagi!", key: "bongkar lagi" },
   { a: 1258, b: 1295, text: "Follow Fakta Sehari-hari", key: "Follow" },
-  { a: 1295, b: TOTAL, text: "buat fakta berikutnya.", key: "fakta berikutnya" },
+  { a: 1295, b: TOTAL_LAMA, text: "buat fakta berikutnya.", key: "fakta berikutnya" },
 ];
 export const subAt = (f: number): Sub | null => SUBS.find((x) => f >= x.a && f < x.b) ?? null;
 

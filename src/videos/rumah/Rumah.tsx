@@ -15,7 +15,7 @@ import { World } from "./world";
 import { InkPass, noInkFallback } from "./ink";
 import { LensBlur, GrainEffect } from "./lensblur";
 import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "./grade";
-import { TOTAL, SHOTS, layersAt, dofAt, OVERLAYS, Label, subAt, Sub } from "./story";
+import { TOTAL, SHOTS, layersAt, dofAt, OVERLAYS, Label, subAt, Sub, warpFrame, unwarpFrame } from "./story";
 import { SubtitleChunk, PillLabel, useFontFakta, FONT_TEKS } from "../../fakta/teks";
 import { SiBergerak, type Gesture } from "../../fakta/gesture";
 import { Bata, Atap, Rumah as IkonRumah, Fondasi, Rangka, RolCat } from "../../fakta/ikon";
@@ -156,7 +156,7 @@ const SiOverlay: React.FC<{ f: number }> = ({ f }) => {
       transform: `translateX(${geserX}px)`, opacity: 0.25 + 0.75 * ease }}>
       <div style={{ position: "absolute", left: 38, bottom: -12, width: 215, height: 38,
         borderRadius: "50%", background: "rgba(40,30,18,0.48)", filter: "blur(4px)" }} />
-      <SiBergerak gesture={beat.g} mulai={beat.a} width={SI_W}
+      <SiBergerak gesture={beat.g} mulai={Math.round(unwarpFrame(beat.a))} width={SI_W}
         benda={beat.g === "angkatBenda" ? (beat.a >= 859 ? <RolCat size={150} /> : <Bata size={150} />) : undefined}
         titikGenggam={beat.a >= 859 ? [0.5, 0.82] : [0.5, 0.5]} />
       {labelTampil ? (
@@ -206,8 +206,7 @@ const Overlays: React.FC<{ id: number; f: number }> = ({ id, f }) => {
 };
 
 // ---------------- 3D view ----------------
-const Inner: React.FC<{ id: number; world: World }> = ({ id, world }) => {
-  const f = useCurrentFrame();
+const Inner: React.FC<{ id: number; world: World; f: number }> = ({ id, world, f }) => {
   const { camera, scene } = useThree();
   const on = useMemo(toggles, []);
   const fx = useMemo(() => ({
@@ -248,24 +247,25 @@ const Inner: React.FC<{ id: number; world: World }> = ({ id, world }) => {
   );
 };
 
-const ShotView: React.FC<{ id: number; world: World; alpha: number }> = ({ id, world, alpha }) => (
+const ShotView: React.FC<{ id: number; world: World; alpha: number; f: number }> = ({ id, world, alpha, f }) => (
   <AbsoluteFill style={{ opacity: alpha }}>
     <ThreeCanvas width={720} height={1280} shadows gl={{ antialias: false, stencil: false, powerPreference: "high-performance", toneMappingExposure: 1.0 }}
       camera={{ fov: 40, near: 0.2, far: 1500 }}>
-      <Inner id={id} world={world} />
+      <Inner id={id} world={world} f={f} />
     </ThreeCanvas>
   </AbsoluteFill>
 );
 
 export const RumahShort: React.FC = () => {
-  const f = useCurrentFrame();
+  // Suara baru: frame nyata dipetakan ke timeline v3.2 (story.ts).
+  const f = warpFrame(useCurrentFrame());
   const world = useMemo(() => new World(), []);
   const layers = layersAt(f);
   const flash = 0;
   const shotId = layers[layers.length - 1].id;
   return (
     <AbsoluteFill style={{ background: "#f5e9d0" }}>
-      {layers.map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} world={world} alpha={l.alpha} />)}
+      {layers.map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} world={world} alpha={l.alpha} f={f} />)}
       {flash > 0 && <AbsoluteFill style={{ background: "#ffffff", opacity: flash }} />}
       <Overlays id={shotId} f={f} />
     </AbsoluteFill>
